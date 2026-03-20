@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coach Dashboard — PlayIQ</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<nav id="nav"></nav>
+
+<div class="page-container">
+  <div class="page-header">
+    <h1>👨‍💼 Coach Dashboard</h1>
+    <p>Monitor all player performance, quiz history, and identify who needs extra work.</p>
+  </div>
+
+  <div class="stats-row" id="team-stats">
+    <div class="loading" style="grid-column:1/-1"><div class="spinner"></div> Loading team stats...</div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:32px;" id="charts-row">
+    <div class="card">
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:16px;color:var(--text-secondary);">Score by Category</h3>
+      <div id="category-chart"></div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:16px;color:var(--text-secondary);">Recent Activity</h3>
+      <div id="recent-activity"></div>
+    </div>
+  </div>
+
+  <h2 style="font-size:18px;font-weight:700;margin-bottom:16px;">Player Rankings</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Player</th>
+          <th>Quizzes</th>
+          <th>Avg Score</th>
+          <th>Best</th>
+          <th>Worst</th>
+          <th>Performance</th>
+          <th>Last Active</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="players-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+  if (!requireAuth()) throw new Error('Not authenticated');
+  const user = getUser();
+  if (user.role !== 'coach') {
+    alert('Coach access only.');
+    window.location.href = '/dashboard.html';
+  }
+  setupNav();
+
+  async function loadCoachDashboard() {
+    try {
+      const data = await Leaderboard.getCoachData();
+      const { players, recent_activity, category_stats } = data;
+
+      // Team stats
+      const activePlayers = players.filter(p => p.total_quizzes > 0);
+      const avgTeamScore = activePlayers.length > 0
+        ? activePlayers.reduce((s, p) => s + p.avg_score, 0) / activePlayers.length
+        : 0;
+
+      document.getElementById('team-stats').innerHTML = `
+        <div class="stat-box">
+          <div class="stat-value" style="color:var(--accent-blue)">${players.length}</div>
+          <div class="stat-label">Total Players</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" style="color:var(--accent-green)">${activePlayers.length}</div>
+          <div class="stat-label">Active Players</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" style="color:var(--accent-gold)">${Math.round(avgTeamScore)}%</div>
+          <div class="stat-label">Team Avg Score</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" style="color:var(--accent)">${players.filter(p => p.avg_score > 0 && p.avg_score < 70).length}</div>
+          <div class="stat-label">Need Improvement</div>
+        </div>
+      `;
+
+      // Category chart
+      const catEl = document.getElementById('category-chart');
+      if (category_stats && category_stats.length > 0) {
+        catEl.innerHTML = category_stats.map(c => `
+          <div style="margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <span style="font-size:13px;text-transform:capitalize;font-weight:600;">${c.category}</span>
+              <span style="font-size:13px;">${formatScore(c.avg_score)} <span style="color:var(--text-muted)">(${c.total_attempts} attempts)</span></span>
+            </div>
+            <div class="progress-bar-wrap">
+              <div class="progress-bar" style="width:${c.avg_score}%"></div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        catEl.innerHTML = '<p style="color:var(--text-muted);font-size:14px;">No data yet.</p>';
+      }
+
+      // Recent activity
+      const actEl = document.getElementById('recent-activity');
+      if (recent_activity && recent_activity.length > 0) {
+        actEl.innerHTML = recent_activity.map(r => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+            <div>
+              <div style="font-size:13px;font-weight:600;">${r.username}</div>
+              <div style="font-size:11px;color:var(--text-muted);text-transform:capitalize;">${r.category} · ${formatDate(r.date)}</div>
+            </div>
+            <div style="font-size:15px;font-weight:700;">${formatScore(r.percentage)}</div>
+          </div>
+        `).join('');
+      } else {
+        actEl.innerHTML = '<p style="color:var(--text-muted);font-size:14px;">No recent activity.</p>';
+      }
+
+      // Players table
+      const tbody = document.getElementById('players-table');
+      tbody.innerHTML = players.map((p, i) => {
+        const hasData = p.total_quizzes > 0;
+        const status = !hasData ? 'inactive' : p.avg_score >= 80 ? 'elite' : p.avg_score >= 70 ? 'good' : p.avg_score >= 60 ? 'average' : 'needs-work';
+        const statusColors = {
+          inactive: ['var(--text-muted)', 'Inactive'],
+          elite: ['var(--accent-green)', 'Elite'],
+          good: ['var(--accent-blue)', 'Good'],
+          average: ['var(--accent-gold)', 'Average'],
+          'needs-work': ['var(--accent)', 'Needs Work'],
+        };
+        const [color, label] = statusColors[status];
+
+        return `<tr>
+          <td><span style="font-weight:700;color:var(--text-muted);">${hasData ? p.rank : '—'}</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:30px;height:30px;border-radius:50%;background:var(--bg-secondary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;border:1px solid var(--border);">
+                ${p.username[0].toUpperCase()}
+              </div>
+              <span style="font-weight:600;">${p.username}</span>
+            </div>
+          </td>
+          <td>${p.total_quizzes}</td>
+          <td style="font-weight:700;">${hasData ? formatScore(p.avg_score) : '—'}</td>
+          <td>${hasData ? Math.round(p.best_score) + '%' : '—'}</td>
+          <td>${hasData ? Math.round(p.lowest_score) + '%' : '—'}</td>
+          <td class="score-bar-cell">
+            ${hasData ? `<div class="score-bar-bg"><div class="score-bar-fill" style="width:${p.avg_score}%"></div></div>` : '—'}
+          </td>
+          <td style="font-size:13px;color:var(--text-muted);">${p.last_active ? formatDate(p.last_active) : 'Never'}</td>
+          <td><span style="font-size:12px;font-weight:700;color:${color};">${label}</span></td>
+        </tr>`;
+      }).join('');
+
+    } catch (err) {
+      document.getElementById('team-stats').innerHTML = `<div class="alert alert-error" style="grid-column:1/-1">Error: ${err.message}</div>`;
+    }
+  }
+
+  loadCoachDashboard();
+</script>
+</body>
+</html>

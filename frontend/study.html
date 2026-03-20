@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Study Plays — PlayIQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { corePlugins: { preflight: false } }</script>
+</head>
+<body class="bg-gray-50 antialiased">
+<nav id="nav"></nav>
+
+<div class="page-container">
+  <div class="page-header">
+    <h1>📚 Study Plays</h1>
+    <p>Learn offensive and defensive schemes before quiz time.</p>
+  </div>
+
+  <div style="display:flex;gap:16px;align-items:center;margin-bottom:24px;flex-wrap:wrap;">
+    <div class="tabs" id="category-tabs">
+      <button class="tab active" data-cat="all">All Plays</button>
+      <button class="tab" data-cat="offense">Offense</button>
+      <button class="tab" data-cat="defense">Defense</button>
+    </div>
+    <div style="margin-left:auto;color:var(--text-muted);font-size:14px;" id="play-count"></div>
+  </div>
+
+  <div class="card-grid card-grid-3" id="plays-grid">
+    <div class="loading" style="grid-column:1/-1"><div class="spinner"></div> Loading plays...</div>
+  </div>
+</div>
+
+<!-- Play Detail Modal -->
+<div id="play-modal" class="play-detail-modal" style="display:none;">
+  <div class="play-detail-content">
+    <div class="play-detail-header">
+      <div>
+        <div id="modal-badges" style="margin-bottom:8px;"></div>
+        <h2 id="modal-title" style="font-size:22px;font-weight:800;"></h2>
+      </div>
+      <button onclick="closeModal()" style="background:none;border:none;color:var(--text-muted);font-size:24px;cursor:pointer;padding:4px;">✕</button>
+    </div>
+    <div class="play-detail-body">
+      <img id="modal-img" class="play-detail-img" alt="Play diagram" style="max-height:200px;object-fit:contain;">
+      <div id="modal-description" style="font-size:15px;line-height:1.7;color:var(--text-secondary);white-space:pre-line;"></div>
+      <div style="margin-top:24px;">
+        <a href="/quiz.html" class="btn btn-primary">🎯 Quiz on This Play</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+  // Redirect to dashboard — Study page has been replaced by Playbooks
+  const _u = getUser();
+  if (_u) {
+    window.location.replace(_u.role === 'coach' ? '/coach-dashboard.html?panel=playbook' : '/player-dashboard.html?panel=playbook');
+  } else {
+    window.location.replace('/index.html');
+  }
+  throw '';
+  if (!requireAuth()) throw new Error('Not authenticated');
+  setupNav();
+
+  let currentCategory = 'all';
+  let allPlays = [];
+
+  async function loadPlays(category = 'all') {
+    const grid = document.getElementById('plays-grid');
+    grid.innerHTML = '<div class="loading" style="grid-column:1/-1"><div class="spinner"></div> Loading...</div>';
+
+    try {
+      allPlays = await Plays.getAll(category);
+      renderPlays(allPlays);
+    } catch (err) {
+      grid.innerHTML = `<div class="alert alert-error" style="grid-column:1/-1">Failed to load plays: ${err.message}</div>`;
+    }
+  }
+
+  function renderPlays(plays) {
+    const grid = document.getElementById('plays-grid');
+    document.getElementById('play-count').textContent = `${plays.length} play${plays.length !== 1 ? 's' : ''}`;
+
+    if (plays.length === 0) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📋</div><p>No plays found.</p></div>';
+      return;
+    }
+
+    grid.innerHTML = plays.map(play => `
+      <div class="play-card" onclick="openModal(${play.id})">
+        <div class="play-card-img">
+          <img src="${play.image_url}" alt="${play.title}" onerror="this.style.display='none';this.parentElement.innerHTML='<div style=\\'padding:40px;text-align:center;font-size:40px;color:var(--border)\\'>🏈</div>'">
+        </div>
+        <div class="play-card-body">
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <span class="badge badge-${play.category}">${play.category}</span>
+          </div>
+          <h3>${play.title}</h3>
+          <p>${play.description}</p>
+          <div style="margin-top:12px;font-size:12px;color:var(--accent-blue);">Click to read more →</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function openModal(id) {
+    const play = allPlays.find(p => p.id === id);
+    if (!play) return;
+
+    document.getElementById('modal-title').textContent = play.title;
+    document.getElementById('modal-badges').innerHTML = `<span class="badge badge-${play.category}">${play.category}</span>`;
+    document.getElementById('modal-img').src = play.image_url;
+    document.getElementById('modal-description').textContent = play.description;
+    document.getElementById('play-modal').style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    document.getElementById('play-modal').style.display = 'none';
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('play-modal').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  document.getElementById('category-tabs').addEventListener('click', (e) => {
+    if (!e.target.classList.contains('tab')) return;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    e.target.classList.add('active');
+    currentCategory = e.target.dataset.cat;
+    loadPlays(currentCategory);
+  });
+
+  loadPlays();
+</script>
+</body>
+</html>

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz — PlayIQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { corePlugins: { preflight: false } }</script>
+</head>
+<body class="bg-gray-50 antialiased">
+<nav id="nav"></nav>
+
+<div class="page-container" style="max-width:800px;">
+
+  <!-- Setup Screen -->
+  <div id="setup-screen">
+    <div class="page-header">
+      <h1>🎯 Take a Quiz</h1>
+      <p>Test your football knowledge and earn your ranking.</p>
+    </div>
+
+    <div class="card" style="max-width:480px;">
+      <h2 style="font-size:18px;font-weight:700;margin-bottom:20px;">Quiz Settings</h2>
+
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select id="quiz-category" class="form-input form-select">
+          <option value="all">All Categories</option>
+          <option value="general">General Football</option>
+          <option value="offense">Offense</option>
+          <option value="defense">Defense</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Number of Questions</label>
+        <select id="quiz-limit" class="form-input form-select">
+          <option value="5">5 Questions (Quick)</option>
+          <option value="10" selected>10 Questions (Standard)</option>
+          <option value="15">15 Questions (Extended)</option>
+          <option value="20">20 Questions (Full Test)</option>
+        </select>
+      </div>
+
+      <button class="btn btn-primary btn-lg" onclick="startQuiz()" style="width:100%;justify-content:center;">
+        Start Quiz →
+      </button>
+    </div>
+
+    <div style="margin-top:32px;">
+      <h2 style="font-size:16px;font-weight:700;margin-bottom:16px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;">Recent Quizzes</h2>
+      <div class="card" id="history-section">
+        <div class="loading"><div class="spinner"></div> Loading history...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quiz Screen -->
+  <div id="quiz-screen" style="display:none;">
+    <div class="quiz-progress">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:14px;color:var(--text-muted);">Question <span id="q-current">1</span> of <span id="q-total">10</span></span>
+        <span style="font-size:14px;font-weight:600;" id="q-score-live">Score: 0</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="q-progress" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="quiz-question-card" id="question-card">
+      <!-- Populated by JS -->
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <button id="btn-next" class="btn btn-primary" onclick="nextQuestion()" disabled>
+        Next Question →
+      </button>
+      <button class="btn btn-secondary btn-sm" onclick="quitQuiz()">Quit Quiz</button>
+    </div>
+  </div>
+
+  <!-- Results Screen -->
+  <div id="results-screen" style="display:none;">
+    <div class="page-header">
+      <h1>Quiz Complete!</h1>
+    </div>
+    <div class="card" style="text-align:center;padding:48px 32px;">
+      <div id="score-display"></div>
+
+      <div style="display:flex;gap:12px;justify-content:center;margin-top:32px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="startQuiz()">Retake Quiz</button>
+        <button class="btn btn-secondary" onclick="showSetup()">New Quiz</button>
+        <a href="/leaderboard.html" class="btn btn-gold">View Leaderboard 🏆</a>
+      </div>
+    </div>
+
+    <div style="margin-top:32px;">
+      <h2 style="font-size:16px;font-weight:700;margin-bottom:16px;">Question Review</h2>
+      <div id="review-list"></div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+  if (!requireAuth()) throw new Error('Not authenticated');
+  setupNav();
+
+  let questions = [];
+  let currentIndex = 0;
+  let answers = [];
+  let selectedAnswer = null;
+  let quizCategory = 'all';
+
+  async function loadHistory() {
+    const el = document.getElementById('history-section');
+    try {
+      const history = await Quiz.getHistory();
+      if (!history || history.length === 0) {
+        el.innerHTML = '<div class="empty-state"><div class="empty-icon">🎯</div><p>No quizzes yet. Take your first one!</p></div>';
+        return;
+      }
+      el.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Category</th><th>Score</th><th>Grade</th></tr></thead>
+            <tbody>
+              ${history.slice(0, 8).map(r => {
+                const grade = r.percentage >= 90 ? 'A' : r.percentage >= 80 ? 'B' : r.percentage >= 70 ? 'C' : r.percentage >= 60 ? 'D' : 'F';
+                return `<tr>
+                  <td>${formatDate(r.date)}</td>
+                  <td style="text-transform:capitalize;">${r.category}</td>
+                  <td>${r.score}/${r.total_questions} (${Math.round(r.percentage)}%)</td>
+                  <td><span class="${getGradeClass(grade)}" style="font-weight:800;font-size:18px;">${grade}</span></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    } catch (err) {
+      el.innerHTML = '<p style="color:var(--text-muted)">Could not load history.</p>';
+    }
+  }
+
+  async function startQuiz() {
+    quizCategory = document.getElementById('quiz-category')?.value || quizCategory;
+    const limit = document.getElementById('quiz-limit')?.value || 10;
+
+    document.getElementById('setup-screen').style.display = 'none';
+    document.getElementById('results-screen').style.display = 'none';
+    document.getElementById('quiz-screen').style.display = 'block';
+    document.getElementById('question-card').innerHTML = '<div class="loading"><div class="spinner"></div> Loading questions...</div>';
+
+    try {
+      questions = await Quiz.getQuestions(quizCategory, limit);
+      if (!questions || questions.length === 0) {
+        alert('No questions found for this category.');
+        showSetup();
+        return;
+      }
+      currentIndex = 0;
+      answers = [];
+      renderQuestion();
+    } catch (err) {
+      alert('Failed to load questions: ' + err.message);
+      showSetup();
+    }
+  }
+
+  function renderQuestion() {
+    const q = questions[currentIndex];
+    const total = questions.length;
+    const correct = answers.filter(a => a.is_correct).length;
+
+    document.getElementById('q-current').textContent = currentIndex + 1;
+    document.getElementById('q-total').textContent = total;
+    document.getElementById('q-score-live').textContent = `Score: ${correct}/${currentIndex}`;
+    document.getElementById('q-progress').style.width = `${(currentIndex / total) * 100}%`;
+    document.getElementById('btn-next').disabled = true;
+    document.getElementById('btn-next').textContent = currentIndex === total - 1 ? 'Finish Quiz ✓' : 'Next Question →';
+    selectedAnswer = null;
+
+    const options = [
+      { key: 'A', text: q.option_a },
+      { key: 'B', text: q.option_b },
+      { key: 'C', text: q.option_c },
+      { key: 'D', text: q.option_d },
+    ];
+
+    document.getElementById('question-card').innerHTML = `
+      <div class="question-meta">
+        <span class="badge badge-${q.category}">${q.category}</span>
+        <span class="badge badge-${q.difficulty}">${q.difficulty}</span>
+      </div>
+      <div class="question-text">${q.question}</div>
+      <div class="quiz-options">
+        ${options.map(o => `
+          <button class="quiz-option" id="opt-${o.key}" onclick="selectOption('${o.key}')">
+            <span class="option-letter">${o.key}</span>
+            ${o.text}
+          </button>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function selectOption(key) {
+    if (selectedAnswer) return; // Already answered
+    selectedAnswer = key;
+
+    const q = questions[currentIndex];
+    const isCorrect = key === q.correct_answer;
+
+    answers.push({ question_id: q.id, selected_answer: key, is_correct: isCorrect });
+
+    // Show correct/incorrect
+    ['A', 'B', 'C', 'D'].forEach(k => {
+      const btn = document.getElementById(`opt-${k}`);
+      btn.disabled = true;
+      if (k === q.correct_answer) btn.classList.add('correct');
+      else if (k === key && !isCorrect) btn.classList.add('incorrect');
+    });
+
+    document.getElementById('btn-next').disabled = false;
+  }
+
+  function nextQuestion() {
+    if (!selectedAnswer) return;
+    currentIndex++;
+    if (currentIndex >= questions.length) {
+      submitQuiz();
+    } else {
+      renderQuestion();
+    }
+  }
+
+  async function submitQuiz() {
+    document.getElementById('quiz-screen').style.display = 'none';
+    document.getElementById('results-screen').style.display = 'block';
+    document.getElementById('score-display').innerHTML = '<div class="loading"><div class="spinner"></div> Calculating score...</div>';
+
+    try {
+      const payload = answers.map(a => ({ question_id: a.question_id, selected_answer: a.selected_answer }));
+      const result = await Quiz.submit(payload, quizCategory);
+      renderResults(result);
+    } catch (err) {
+      document.getElementById('score-display').innerHTML = `<div class="alert alert-error">Error saving results: ${err.message}</div>`;
+    }
+  }
+
+  function renderResults(result) {
+    const { score, total, percentage, grade, results } = result;
+    const gradeClass = getGradeClass(grade);
+    const pct = Math.round(percentage);
+
+    document.getElementById('score-display').innerHTML = `
+      <div style="margin-bottom:8px;">
+        <span style="font-size:72px;font-weight:900;class="${gradeClass}">${pct}%</span>
+      </div>
+      <div class="score-circle" style="--pct:${pct}%;background:var(--bg-secondary);margin:0 auto 24px;">
+        <span class="${gradeClass}" style="font-size:52px;font-weight:900;">${grade}</span>
+      </div>
+      <div style="font-size:20px;color:var(--text-secondary);margin-bottom:8px;">${score} / ${total} correct</div>
+      <div style="font-size:14px;color:var(--text-muted);">${getMessage(pct)}</div>
+    `;
+
+    // Review
+    document.getElementById('review-list').innerHTML = results.map((r, i) => `
+      <div class="card" style="margin-bottom:12px;border-left:3px solid ${r.is_correct ? 'var(--accent-green)' : 'var(--accent)'};">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <span style="font-size:12px;color:var(--text-muted);">Q${i+1}</span>
+          <span style="font-size:12px;font-weight:700;color:${r.is_correct ? 'var(--accent-green)' : 'var(--accent)'};">
+            ${r.is_correct ? '✓ Correct' : '✗ Incorrect'}
+          </span>
+        </div>
+        <div style="font-size:15px;font-weight:600;margin-bottom:10px;">${r.question}</div>
+        ${!r.is_correct ? `<div style="font-size:13px;color:var(--accent);margin-bottom:4px;">Your answer: ${r.selected} — ${r.options[r.selected]}</div>` : ''}
+        <div style="font-size:13px;color:var(--accent-green);">Correct: ${r.correct} — ${r.options[r.correct]}</div>
+      </div>
+    `).join('');
+  }
+
+  function getMessage(pct) {
+    if (pct === 100) return '🏆 Perfect score! You\'re an elite football mind!';
+    if (pct >= 90) return '🌟 Outstanding! You really know your football!';
+    if (pct >= 80) return '💪 Great job! Strong football IQ!';
+    if (pct >= 70) return '👍 Good work! Keep studying the playbook!';
+    if (pct >= 60) return '📚 Not bad! Review the study page and try again.';
+    return '🏈 Keep practicing! Check the Study page and come back!';
+  }
+
+  function quitQuiz() {
+    if (confirm('Are you sure you want to quit the quiz?')) showSetup();
+  }
+
+  function showSetup() {
+    document.getElementById('setup-screen').style.display = 'block';
+    document.getElementById('quiz-screen').style.display = 'none';
+    document.getElementById('results-screen').style.display = 'none';
+    loadHistory();
+  }
+
+  loadHistory();
+</script>
+</body>
+</html>

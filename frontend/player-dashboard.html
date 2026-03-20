@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — PlayIQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { corePlugins: { preflight: false } }</script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+</head>
+<body class="bg-gray-50 antialiased">
+<nav id="nav" class="shadow-sm"></nav>
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar shadow-sm">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Menu</div>
+      <button class="sidebar-link" data-panel="profile" onclick="showPanel('profile',this)">
+        <i class="fa-solid fa-user sidebar-icon"></i> My Profile
+      </button>
+      <button class="sidebar-link active" data-panel="feed" onclick="showPanel('feed',this)">
+        <i class="fa-solid fa-house sidebar-icon"></i> Home Feed
+        <span id="badge-feed" class="notif-badge"></span>
+      </button>
+      <button class="sidebar-link" data-panel="assignments" onclick="showPanel('assignments',this)">
+        <i class="fa-solid fa-clipboard-list sidebar-icon"></i> My Assignments
+        <span id="badge-assignments" class="notif-badge"></span>
+      </button>
+      <button class="sidebar-link" data-panel="progress" onclick="showPanel('progress',this)">
+        <i class="fa-solid fa-chart-line sidebar-icon"></i> My Progress
+      </button>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Learn</div>
+      <button class="sidebar-link" data-panel="playbook" onclick="showPanel('playbook',this)">
+        <i class="fa-solid fa-book sidebar-icon"></i> Playbooks
+        <span id="badge-playbook" class="notif-badge"></span>
+      </button>
+      <button class="sidebar-link" data-panel="installs" onclick="showPanel('installs',this)">
+        <i class="fa-solid fa-screwdriver-wrench sidebar-icon"></i> Installs
+        <span id="badge-installs" class="notif-badge"></span>
+      </button>
+      <button class="sidebar-link" data-panel="scouting" onclick="showPanel('scouting',this)">
+        <i class="fa-solid fa-binoculars sidebar-icon"></i> Scouting Reports
+        <span id="badge-scouting" class="notif-badge"></span>
+      </button>
+      <a class="sidebar-link" href="/leaderboard.html"><i class="fa-solid fa-trophy sidebar-icon"></i> Leaderboard</a>
+    </div>
+  </aside>
+
+  <main class="main-content bg-gray-50">
+
+    <!-- FEED PANEL -->
+    <div id="panel-feed" class="panel-section active">
+      <div class="feed-layout">
+        <div>
+          <div class="page-header">
+            <h1 id="greeting">Hey!</h1>
+            <p>Coach announcements, install updates, and team news.</p>
+          </div>
+          <div id="feed-posts">
+            <div class="loading"><div class="spinner"></div> Loading feed...</div>
+          </div>
+        </div>
+
+        <!-- Right sidebar -->
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <h3 class="section-title">My Stats</h3>
+            <div id="my-stats-mini">
+              <div class="loading"><div class="spinner"></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="section-title">Upcoming Quizzes</h3>
+            <div id="upcoming-quizzes">
+              <div class="loading"><div class="spinner"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ASSIGNMENTS PANEL -->
+    <div id="panel-assignments" class="panel-section">
+      <div class="page-header">
+        <h1>My Assignments</h1>
+        <p>Quizzes assigned by your coaches. Complete them before the due date.</p>
+      </div>
+
+      <div class="tabs" id="assign-tabs">
+        <button class="tab active" data-filter="all" onclick="filterAssignments('all',this)">All</button>
+        <button class="tab" data-filter="pending" onclick="filterAssignments('pending',this)">Pending</button>
+        <button class="tab" data-filter="done" onclick="filterAssignments('done',this)">Completed</button>
+      </div>
+
+      <div id="assignments-list">
+        <div class="loading"><div class="spinner"></div> Loading...</div>
+      </div>
+    </div>
+
+    <!-- PLAYBOOK PANEL -->
+    <div id="panel-playbook" class="panel-section">
+      <div class="page-header">
+        <h1>Playbooks</h1>
+        <p>Play diagrams, install materials, and game plans from your coaches.</p>
+      </div>
+
+      <!-- Search + Filter bar -->
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+        <div class="pb-search-bar">
+          <i class="fa-solid fa-magnifying-glass pb-search-icon"></i>
+          <input type="text" id="pb-player-search" placeholder="Search playbooks..." oninput="renderPlayerPlaybook()">
+        </div>
+        <div class="playbook-filters" id="pb-player-filters" style="margin-bottom:0;flex-wrap:wrap;gap:6px;">
+          <div class="filter-chip active" data-filter="all" data-filter-type="cat" onclick="filterPlayerPlaybook('all','cat',this)">All</div>
+          <div class="filter-chip" data-filter="pinned" data-filter-type="cat" onclick="filterPlayerPlaybook('pinned','cat',this)">Pinned</div>
+          <div class="filter-chip" data-filter="Run Plays" data-filter-type="cat" onclick="filterPlayerPlaybook('Run Plays','cat',this)">Run Plays</div>
+          <div class="filter-chip" data-filter="Pass Plays" data-filter-type="cat" onclick="filterPlayerPlaybook('Pass Plays','cat',this)">Pass Plays</div>
+          <div class="filter-chip" data-filter="7-on-7 Plays" data-filter-type="cat" onclick="filterPlayerPlaybook('7-on-7 Plays','cat',this)">7v7 Plays</div>
+          <div class="filter-chip" data-filter="Game Plans" data-filter-type="cat" onclick="filterPlayerPlaybook('Game Plans','cat',this)">Game Plans</div>
+          <span style="margin-left:auto;font-size:13px;color:var(--text-muted);" id="pb-player-count"></span>
+        </div>
+      </div>
+
+      <div id="pb-player-list"><div class="loading"><div class="spinner"></div> Loading playbook...</div></div>
+    </div>
+
+<div id="panel-installs" class="panel-section">
+  <div class="page-header">
+    <h1>Installs</h1>
+    <p>Weekly and game-specific install materials from your coaches.</p>
+  </div>
+
+  <!-- Search + Filter bar -->
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+    <div class="pb-search-bar">
+      <i class="fa-solid fa-magnifying-glass pb-search-icon"></i>
+      <input type="text" id="inst-player-search" placeholder="Search installs..." oninput="renderPlayerInstalls()">
+    </div>
+    <div class="playbook-filters" id="inst-player-filters" style="margin-bottom:0;flex-wrap:wrap;gap:6px;">
+      <div class="filter-chip active" data-filter="all" onclick="filterPlayerInstalls('all',this)">All</div>
+      <div class="filter-chip" data-filter="pinned" onclick="filterPlayerInstalls('pinned',this)">Pinned</div>
+      <span style="margin-left:auto;font-size:13px;color:var(--text-muted);" id="inst-player-count"></span>
+    </div>
+  </div>
+
+  <div id="inst-player-list"><div class="loading"><div class="spinner"></div> Loading installs...</div></div>
+</div>
+
+<div id="panel-scouting" class="panel-section">
+  <div class="page-header">
+    <h1>Scouting Reports</h1>
+    <p>Player evaluations and scouting notes from your coaching staff.</p>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+    <div class="pb-search-bar">
+      <i class="fa-solid fa-magnifying-glass pb-search-icon"></i>
+      <input type="text" id="sc-player-search" placeholder="Search reports..." oninput="renderPlayerScouting()">
+    </div>
+    <span style="margin-left:auto;font-size:13px;color:var(--text-muted);" id="sc-player-count"></span>
+  </div>
+  <div id="sc-player-list"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+</div>
+
+    <!-- PROGRESS PANEL -->
+    <div id="panel-progress" class="panel-section">
+      <div class="page-header">
+        <h1>My Progress</h1>
+        <p>Your quiz history and performance over time.</p>
+      </div>
+
+      <div class="stats-row" id="progress-stats">
+        <div class="loading" style="grid-column:1/-1"><div class="spinner"></div></div>
+      </div>
+
+      <h2 style="font-size:16px;font-weight:700;margin-bottom:16px;">Assignment History</h2>
+      <div id="progress-submissions">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+
+      <h2 style="font-size:16px;font-weight:700;margin:24px 0 16px;">Open Quiz History</h2>
+      <div id="progress-open-quiz">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+
+    </div>
+    <!-- PROFILE PANEL -->
+    <div id="panel-profile" class="panel-section">
+      <div class="page-header">
+        <h1>My Profile</h1>
+        <p>Your player info, position, and performance summary.</p>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:720px;" id="profile-grid">
+
+        <!-- Basic Info Card -->
+        <div class="card" style="grid-column:1/-1">
+          <h3 style="font-size:15px;font-weight:700;margin-bottom:18px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;">Basic Info</h3>
+          <div id="profile-tab-alert"></div>
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+            <div style="width:56px;height:56px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#fff;flex-shrink:0;" id="profile-tab-avatar">?</div>
+            <div>
+              <div style="font-size:20px;font-weight:800;" id="profile-tab-name">—</div>
+              <div style="font-size:13px;color:var(--text-muted);">Player</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+            <div class="form-group">
+              <label class="form-label">Position</label>
+              <select id="profile-position-select" class="form-input form-select">
+                <option value="">Select position...</option>
+                <option value="QB">QB — Quarterback</option>
+                <option value="RB">RB — Running Back</option>
+                <option value="WR">WR — Wide Receiver</option>
+                <option value="TE">TE — Tight End</option>
+                <option value="OL">OL — Offensive Line</option>
+                <option value="DL">DL — Defensive Line</option>
+                <option value="LB">LB — Linebacker</option>
+                <option value="DB">DB — Defensive Back</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Jersey Number</label>
+              <input type="text" id="profile-jersey-tab" class="form-input" placeholder="e.g. 12">
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="saveProfileTab()" id="btn-save-profile-tab">Save Profile</button>
+        </div>
+
+        <!-- Performance Card -->
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:700;margin-bottom:16px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;">Performance</h3>
+          <div id="profile-tab-perf"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+
+        <!-- Leaderboard Ranking Card -->
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:700;margin-bottom:16px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;">Leaderboard Rank</h3>
+          <div id="profile-tab-rank"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Post View Modal (player) -->
+<div id="player-post-modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closePlayerPostModal()">
+  <div class="modal-box" style="max-width:640px;width:96vw;">
+    <div class="modal-header">
+      <h3 id="ppm-title" style="flex:1;margin-right:12px;"></h3>
+      <button class="modal-close" onclick="closePlayerPostModal()">✕</button>
+    </div>
+    <div class="modal-body" id="ppm-body"></div>
+    <div id="ppm-footer" style="padding:12px 20px 18px;border-top:1px solid var(--border);"></div>
+  </div>
+</div>
+
+<!-- Take Quiz Modal -->
+<div id="quiz-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="max-width:880px;width:96vw;">
+    <div class="modal-header">
+      <h3 id="modal-quiz-title">Quiz</h3>
+      <button class="modal-close" onclick="closeQuizModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-quiz-body">
+      <!-- Quiz content injected here -->
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+if (!requireAuth()) throw '';
+const user = getUser();
+if (user.role !== 'player') { window.location.href = '/coach-dashboard.html'; throw ''; }
+setupNav('player-dashboard.html');
+document.getElementById('greeting').textContent = `Hey, ${user.username}! 👋`;
+
+// ── Panel switching ───────────────────────────────────────────────
+const PLAYER_PANEL_KEY = 'playiq_panel_player';
+
+function showPanel(name, btn) {
+  document.querySelectorAll('.panel-section').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-link[data-panel]').forEach(l => l.classList.remove('active'));
+  document.getElementById(`panel-${name}`).classList.add('active');
+  if (btn) {
+    btn.classList.add('active');
+  } else {
+    const sideBtn = document.querySelector(`.sidebar-link[data-panel="${name}"]`);
+    if (sideBtn) sideBtn.classList.add('active');
+  }
+  localStorage.setItem(PLAYER_PANEL_KEY, name);
+  if (name === 'assignments' && !assignmentsLoaded) loadAssignments();
+  if (name === 'progress' && !progressLoaded) loadProgress();
+}
+
+// ── Feed ─────────────────────────────────────────────────────────
+async function loadFeed() {
+  try {
+    const [posts, quizzes, stats, notifData] = await Promise.all([
+      Posts.getAll(), Assignments.getQuizzes(), Quiz.getStats(), Notifications.get()
+    ]);
+    renderPosts(posts);
+    renderUpcomingQuizzes(quizzes);
+    renderMiniStats(stats.summary);
+    allQuizzes = quizzes;
+    const pendingCount = quizzes.filter(q => {
+      const maxA = q.max_attempts || 1;
+      const maxed = maxA > 0 && q.attempt_count >= maxA;
+      return !maxed && !isPastDue(q.due_date);
+    }).length;
+    const bt = notifData.byType || {};
+    updateNotifBadges({ post: bt.post || 0, playbook: bt.playbook || 0, install: bt.install || 0, scouting: bt.scouting || 0 }, pendingCount);
+  } catch (err) {
+    document.getElementById('feed-posts').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function updateNotifBadges(byType, pendingAssignments) {
+  const bt = byType || {};
+  const feedBadge      = document.getElementById('badge-feed');
+  const assignBadge    = document.getElementById('badge-assignments');
+  const pbBadge        = document.getElementById('badge-playbook');
+  const installsBadge  = document.getElementById('badge-installs');
+  const scoutingBadge  = document.getElementById('badge-scouting');
+  // Only update a badge when its key is explicitly present in byType
+  if ('post' in bt && feedBadge) {
+    feedBadge.textContent = bt.post;
+    feedBadge.classList.toggle('visible', bt.post > 0);
+  }
+  if ('playbook' in bt && pbBadge) {
+    pbBadge.textContent = bt.playbook;
+    pbBadge.classList.toggle('visible', bt.playbook > 0);
+  }
+  if ('install' in bt && installsBadge) {
+    installsBadge.textContent = bt.install;
+    installsBadge.classList.toggle('visible', bt.install > 0);
+  }
+  if ('scouting' in bt && scoutingBadge) {
+    scoutingBadge.textContent = bt.scouting;
+    scoutingBadge.classList.toggle('visible', bt.scouting > 0);
+  }
+  if (pendingAssignments !== undefined && assignBadge) {
+    assignBadge.textContent = pendingAssignments;
+    assignBadge.classList.toggle('visible', pendingAssignments > 0);
+  }
+}
+
+function isLongContent(text) {
+  return text && (text.length > 220 || (text.match(/\n/g) || []).length >= 3);
+}
+
+function renderPosts(posts) {
+  const el = document.getElementById('feed-posts');
+  if (!posts.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📢</div><p>No posts yet.</p></div>';
+    return;
+  }
+  _playerPostsMap = Object.fromEntries(posts.map(p => [p.id, p]));
+  el.innerHTML = posts.map(p => {
+    const attachHtml = buildPostAttachment(p);
+    return `
+    <div class="post-card ${p.pinned ? 'pinned' : ''}" style="cursor:pointer;" onclick="openPlayerPostModal(${p.id})">
+      <div class="post-header">
+        <div class="post-avatar">${p.coach_name[0].toUpperCase()}</div>
+        <div class="post-meta">
+          <div class="post-coach">${p.coach_name} <span class="badge badge-coach">Coach</span></div>
+          <div class="post-time">${formatDateTime(p.created_at)}${p.pinned ? ' · 📌 Pinned' : ''}</div>
+        </div>
+      </div>
+      <div class="post-title">${p.title}</div>
+      <div class="post-body ${isLongContent(p.content) ? 'collapsed' : ''}" id="post-body-${p.id}">${p.content}</div>
+      ${isLongContent(p.content) ? `<button class="post-read-more" onclick="event.stopPropagation();togglePost(${p.id},this)">Read more</button>` : ''}
+      ${attachHtml}
+      <div class="post-footer" onclick="event.stopPropagation()">
+        <button class="like-btn ${p.user_liked ? 'liked' : ''}" id="like-btn-${p.id}" onclick="toggleLike(${p.id})">
+          <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          <span id="like-count-${p.id}">${p.like_count || 0}</span>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+  // Mark post notifications read when player sees the feed
+  Notifications.markReadType('post').then(() => updateNotifBadges({ post: 0 })).catch(() => {});
+}
+
+function buildPostAttachment(p) {
+  if (!p.file_category) return '';
+  const url = Posts.fileUrl(p.id);
+  if (p.file_category === 'image') {
+    return `<div class="post-attachment" onclick="event.stopPropagation()"><img src="${url}" alt="${p.file_name}" onclick="openImgLightbox('${url}','${p.file_name}')" style="cursor:zoom-in;"></div>`;
+  }
+  if (p.file_category === 'pdf') {
+    return `<div class="post-attachment" onclick="event.stopPropagation()"><embed src="${url}#toolbar=0&navpanes=0" type="application/pdf"></div>`;
+  }
+  if (p.file_category === 'video') {
+    return `<div class="post-attachment" onclick="event.stopPropagation()"><video controls preload="metadata"><source src="${url}" type="${p.file_type}"></video></div>`;
+  }
+  return `<div class="post-attachment" onclick="event.stopPropagation()"><div class="attach-doc">
+    <span style="font-size:24px;">📎</span>
+    <div><div style="font-weight:600;font-size:13px;">${p.file_name}</div>
+    <a href="${url}" download class="btn btn-secondary btn-sm" style="margin-top:6px;">⬇ Download</a></div>
+  </div></div>`;
+}
+
+async function toggleLike(postId) {
+  try {
+    const data = await Posts.toggleLike(postId);
+    const btn = document.getElementById(`like-btn-${postId}`);
+    const cnt = document.getElementById(`like-count-${postId}`);
+    if (btn) btn.classList.toggle('liked', data.liked);
+    if (cnt) cnt.textContent = data.like_count;
+  } catch(e) {}
+}
+
+// ── Player Post View Modal ────────────────────────────────────────
+let _playerPostsMap = {};
+
+function openPlayerPostModal(id) {
+  const p = _playerPostsMap[id];
+  if (!p) return;
+  document.getElementById('ppm-title').textContent = p.title;
+
+  const url = p.file_category ? Posts.fileUrl(p.id) : null;
+  let attachHtml = '';
+  if (p.file_category === 'image') {
+    attachHtml = `<div class="post-attachment"><img src="${url}" alt="${p.file_name}" style="max-width:100%;border-radius:12px;cursor:zoom-in;" onclick="openImgLightbox('${url}','${p.file_name}')"></div>`;
+  } else if (p.file_category === 'pdf') {
+    attachHtml = `<div class="post-attachment"><embed src="${url}#toolbar=0&navpanes=0" type="application/pdf" style="width:100%;height:420px;border-radius:8px;"></div>`;
+  } else if (p.file_category === 'video') {
+    attachHtml = `<div class="post-attachment"><video controls preload="metadata" style="width:100%;border-radius:12px;"><source src="${url}" type="${p.file_type}"></video></div>`;
+  } else if (p.file_category) {
+    attachHtml = `<div class="post-attachment"><div class="attach-doc"><span style="font-size:24px;">📎</span><div><div style="font-weight:600;font-size:13px;">${p.file_name}</div><a href="${url}" download class="btn btn-secondary btn-sm" style="margin-top:6px;">⬇ Download</a></div></div></div>`;
+  }
+
+  document.getElementById('ppm-body').innerHTML = `
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">${p.coach_name} · ${formatDateTime(p.created_at)}${p.pinned ? ' · 📌 Pinned' : ''}</div>
+    <div style="font-size:15px;line-height:1.7;white-space:pre-wrap;color:#1f2937;margin-bottom:${attachHtml ? '20px' : '0'};">${p.content}</div>
+    ${attachHtml}`;
+
+  document.getElementById('ppm-footer').innerHTML = `
+    <button class="like-btn ${p.user_liked ? 'liked' : ''}" id="ppm-like-btn" onclick="ppmToggleLike(${p.id})">
+      <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <span id="ppm-like-count">${p.like_count || 0}</span>
+    </button>`;
+
+  document.getElementById('player-post-modal').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function closePlayerPostModal() {
+  document.getElementById('player-post-modal').style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+async function ppmToggleLike(postId) {
+  try {
+    const data = await Posts.toggleLike(postId);
+    const p = _playerPostsMap[postId];
+    if (p) { p.user_liked = data.liked; p.like_count = data.like_count; }
+    // Update modal like button
+    const btn = document.getElementById('ppm-like-btn');
+    const cnt = document.getElementById('ppm-like-count');
+    if (btn) btn.classList.toggle('liked', data.liked);
+    if (cnt) cnt.textContent = data.like_count;
+    // Update feed card like button too
+    const feedBtn = document.getElementById(`like-btn-${postId}`);
+    const feedCnt = document.getElementById(`like-count-${postId}`);
+    if (feedBtn) feedBtn.classList.toggle('liked', data.liked);
+    if (feedCnt) feedCnt.textContent = data.like_count;
+  } catch(e) {}
+}
+
+let _pbPlayerZoom = 1;
+let _pbViewStart = 0;
+
+function openImgLightbox(src, alt) {
+  const lb = document.createElement('div');
+  lb.className = 'lightbox';
+  lb.innerHTML = `<button class="lightbox-close" onclick="this.parentElement.remove()">✕</button><img src="${src}" alt="${alt || ''}">`;
+  lb.addEventListener('click', e => { if (e.target === lb) lb.remove(); });
+  document.body.appendChild(lb);
+}
+
+function openPlayerViewer(id) {
+  const e = pbPlayerEntries.find(x => x.id === id);
+  if (!e || !e.file_category) return;
+  _pbPlayerZoom = 1;
+  _pbViewStart = Date.now();
+
+  const fileUrl = `/api/playbook/file/${id}`;
+  const dlUrl   = `/api/playbook/download/${id}`;
+
+  let contentHtml = '';
+  if (e.file_category === 'image') {
+    contentHtml = `<img id="pb-player-img" src="${fileUrl}" alt="${e.title}" style="transform:scale(1);transition:transform 0.2s;transform-origin:top center;max-width:100%;height:auto;">`;
+  } else if (e.file_category === 'pdf') {
+    contentHtml = `<embed src="${fileUrl}#toolbar=1&navpanes=0&scrollbar=1" type="application/pdf" style="width:100%;min-height:calc(100vh - 80px);border:none;">`;
+  } else if (e.file_category === 'video') {
+    contentHtml = `<video controls autoplay style="max-width:100%;max-height:calc(100vh - 80px);border-radius:6px;"><source src="${fileUrl}" type="${e.file_type}">Your browser does not support video.</video>`;
+  }
+
+  const isImg = e.file_category === 'image';
+  const zoomControls = isImg ? `
+    <div class="pb-zoom-controls">
+      <button class="pb-viewer-btn" onclick="pbPlayerZoom(-0.25)">−</button>
+      <span class="pb-zoom-level" id="pb-player-zoom-label">100%</span>
+      <button class="pb-viewer-btn" onclick="pbPlayerZoom(0.25)">+</button>
+    </div>` : '';
+
+  const overlay = document.createElement('div');
+  overlay.className = 'pb-viewer-overlay';
+  overlay.id = 'pb-player-viewer';
+  overlay.innerHTML = `
+    <div class="pb-viewer-toolbar">
+      <span class="pb-viewer-toolbar-title">${e.title}</span>
+      ${zoomControls}
+      <a href="${dlUrl}" class="pb-viewer-btn" download>⬇️ Download</a>
+      <button class="pb-viewer-btn close-btn" onclick="closePlayerViewer(${id})">✕ Close</button>
+    </div>
+    <div class="pb-viewer-content">${contentHtml}</div>`;
+
+  document.body.appendChild(overlay);
+  document.body.style.overflow = 'hidden';
+  document.addEventListener('keydown', _pbEscHandler);
+}
+
+function _pbEscHandler(e) { if (e.key === 'Escape') { const v = document.getElementById('pb-player-viewer'); if (v) closePlayerViewer(); } }
+
+function closePlayerViewer(id) {
+  const v = document.getElementById('pb-player-viewer');
+  if (v) v.remove();
+  document.body.style.overflow = '';
+  document.removeEventListener('keydown', _pbEscHandler);
+  if (id && _pbViewStart) {
+    const dur = Math.round((Date.now() - _pbViewStart) / 1000);
+    if (dur > 2) Playbook.logView(id, dur).catch(() => {});
+    _pbViewStart = 0;
+  }
+}
+
+function pbPlayerZoom(delta) {
+  _pbPlayerZoom = Math.max(0.25, Math.min(4, _pbPlayerZoom + delta));
+  const img = document.getElementById('pb-player-img');
+  if (img) img.style.transform = `scale(${_pbPlayerZoom})`;
+  const lbl = document.getElementById('pb-player-zoom-label');
+  if (lbl) lbl.textContent = `${Math.round(_pbPlayerZoom * 100)}%`;
+}
+
+function togglePost(id, btn) {
+  const body = document.getElementById(`post-body-${id}`);
+  if (body.classList.contains('collapsed')) {
+    body.classList.remove('collapsed');
+    btn.textContent = 'Show less';
+  } else {
+    body.classList.add('collapsed');
+    btn.textContent = 'Read more';
+  }
+}
+
+function renderMiniStats(s) {
+  const el = document.getElementById('my-stats-mini');
+  if (!s || s.total_quizzes === 0) {
+    el.innerHTML = '<p style="color:var(--text-muted);font-size:13px;">No quizzes taken yet.</p>';
+    return;
+  }
+  el.innerHTML = `
+    <div class="mini-stats">
+      <div class="mini-stat"><div class="val" style="color:var(--accent-blue)">${s.total_quizzes}</div><div class="lbl">Quizzes</div></div>
+      <div class="mini-stat"><div class="val" style="color:var(--accent-green)">${Math.round(s.avg_score||0)}%</div><div class="lbl">Avg</div></div>
+      <div class="mini-stat"><div class="val" style="color:var(--accent-gold)">${Math.round(s.best_score||0)}%</div><div class="lbl">Best</div></div>
+    </div>
+    <a href="/leaderboard.html" class="btn btn-secondary btn-sm" style="width:100%;justify-content:center;">View Leaderboard</a>
+  `;
+}
+
+function renderUpcomingQuizzes(quizzes) {
+  const el = document.getElementById('upcoming-quizzes');
+  const pending = quizzes.filter(q => {
+    const maxA = q.max_attempts || 1;
+    const maxed = maxA > 0 && q.attempt_count >= maxA;
+    return !maxed && !isPastDue(q.due_date);
+  }).slice(0, 4);
+  if (!pending.length) {
+    el.innerHTML = '<p style="color:var(--accent-green);font-size:13px;">✓ All caught up!</p>';
+    return;
+  }
+  el.innerHTML = pending.map(q => `
+    <div style="padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="openQuizModal(${q.id})">
+      <div style="font-size:13px;font-weight:600;margin-bottom:3px;">${q.title}</div>
+      <div style="font-size:11px;">${dueBadge(q.due_date, false)}</div>
+    </div>
+  `).join('');
+}
+
+// ── Assignments ───────────────────────────────────────────────────
+let allQuizzes = [];
+let assignmentsLoaded = false;
+
+async function loadAssignments() {
+  assignmentsLoaded = true;
+  try {
+    allQuizzes = await Assignments.getQuizzes();
+    renderAssignments('all');
+  } catch (err) {
+    document.getElementById('assignments-list').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function filterAssignments(filter, btn) {
+  document.querySelectorAll('#assign-tabs .tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderAssignments(filter);
+}
+
+function renderAssignments(filter) {
+  const el = document.getElementById('assignments-list');
+  let list = allQuizzes;
+  if (filter === 'pending') list = list.filter(q => !q.submission_id);
+  if (filter === 'done') list = list.filter(q => !!q.submission_id);
+
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">✓</div><p>${filter === 'pending' ? 'No pending assignments!' : 'No completed quizzes yet.'}</p></div>`;
+    return;
+  }
+
+  el.innerHTML = list.map(q => {
+    const attempted = q.attempt_count > 0;
+    const maxAttempts = q.max_attempts || 1;
+    const maxed = maxAttempts > 0 && q.attempt_count >= maxAttempts;
+    const canRetake = attempted && !maxed && !isPastDue(q.due_date);
+    const done = maxed || (attempted && maxAttempts === 1);
+    const over = !attempted && isPastDue(q.due_date);
+    const state = done ? 'done' : over ? 'overdue' : 'pending';
+    const clickable = !done && !over;
+    const attemptsLabel = maxAttempts === 0
+      ? (attempted ? `Attempt ${q.attempt_count} · Unlimited` : '')
+      : (attempted ? `${q.attempt_count}/${maxAttempts} attempts` : maxAttempts > 1 ? `${maxAttempts} attempts allowed` : '');
+    return `
+      <div class="assignment-card ${state}" onclick="${clickable || canRetake ? `openQuizModal(${q.id}, ${canRetake})` : ''}" style="${(clickable || canRetake) ? 'cursor:pointer;' : ''}">
+        <div class="assignment-icon ${state}"><i class="fa-solid ${done ? 'fa-circle-check' : over ? 'fa-circle-exclamation' : 'fa-clipboard-list'}"></i></div>
+        <div class="assignment-info">
+          <div class="assignment-title">${q.title}</div>
+          <div class="assignment-sub">${q.coach_name} · ${q.question_count} questions ${q.due_date ? '· Due ' + formatDate(q.due_date) : ''}</div>
+          ${attemptsLabel ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${attemptsLabel}</div>` : ''}
+        </div>
+        <div style="text-align:right;flex-shrink:0;">
+          ${attempted
+            ? `<div style="font-size:18px;font-weight:800;">${formatScore(q.my_score)}</div><div style="font-size:11px;color:var(--text-muted);">${canRetake ? '<span style="color:var(--accent-blue);">Retake →</span>' : 'Score'}</div>`
+            : `<span class="badge badge-${state}">${over ? 'Overdue' : 'Start →'}</span>`}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ── Progress ──────────────────────────────────────────────────────
+let progressLoaded = false;
+
+async function loadProgress() {
+  progressLoaded = true;
+  try {
+    const [stats, subs, openHistory] = await Promise.all([Quiz.getStats(), Assignments.getSubmissions(), Quiz.getHistory()]);
+    const s = stats.summary;
+    document.getElementById('progress-stats').innerHTML = `
+      <div class="stat-box"><div class="stat-value" style="color:var(--accent-blue)">${s.total_quizzes||0}</div><div class="stat-label">Open Quizzes</div></div>
+      <div class="stat-box"><div class="stat-value" style="color:var(--accent-green)">${s.avg_score ? Math.round(s.avg_score)+'%' : '—'}</div><div class="stat-label">Avg Score</div></div>
+      <div class="stat-box"><div class="stat-value" style="color:var(--accent-gold)">${s.best_score ? Math.round(s.best_score)+'%' : '—'}</div><div class="stat-label">Best Score</div></div>
+      <div class="stat-box"><div class="stat-value" style="color:var(--accent)">${subs.length}</div><div class="stat-label">Assignments Done</div></div>
+    `;
+
+    const subEl = document.getElementById('progress-submissions');
+    if (!subs.length) {
+      subEl.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>No submitted assignments yet.</p></div>';
+    } else {
+      subEl.innerHTML = `<div class="table-wrap"><table>
+        <thead><tr><th>Quiz</th><th>Score</th><th>Grade</th><th>Completed</th></tr></thead>
+        <tbody>${subs.map(s => {
+          const g = getGrade(s.percentage);
+          return `<tr>
+            <td style="font-weight:600;">${s.quiz_title}</td>
+            <td>${s.score}/${s.total_points} (${Math.round(s.percentage)}%)</td>
+            <td><span class="${getGradeClass(g)}" style="font-weight:800;font-size:18px;">${g}</span></td>
+            <td style="color:var(--text-muted);font-size:13px;">${formatDate(s.completed_at)}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table></div>`;
+    }
+
+    const openEl = document.getElementById('progress-open-quiz');
+    if (!openHistory || !openHistory.length) {
+      openEl.innerHTML = '<p style="color:var(--text-muted);font-size:14px;">No open quiz history. <a href="/quiz.html" style="color:var(--accent-blue)">Take a quiz</a></p>';
+    } else {
+      openEl.innerHTML = `<div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th>Category</th><th>Score</th><th>Grade</th></tr></thead>
+        <tbody>${openHistory.slice(0,10).map(r => {
+          const g = getGrade(r.percentage);
+          return `<tr>
+            <td style="color:var(--text-muted);font-size:13px;">${formatDate(r.date)}</td>
+            <td style="text-transform:capitalize;">${r.category}</td>
+            <td>${r.score}/${r.total_questions} (${Math.round(r.percentage)}%)</td>
+            <td><span class="${getGradeClass(g)}" style="font-weight:800;font-size:16px;">${g}</span></td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table></div>`;
+    }
+
+  } catch (err) {
+    document.getElementById('progress-stats').innerHTML = `<div class="alert alert-error" style="grid-column:1/-1">${err.message}</div>`;
+  }
+}
+
+// ── My Profile Tab ────────────────────────────────────────────────
+let profileTabLoaded = false;
+
+async function loadProfileTab() {
+  profileTabLoaded = true;
+  document.getElementById('profile-tab-name').textContent = user.username;
+  document.getElementById('profile-tab-avatar').textContent = user.username[0].toUpperCase();
+  try {
+    const [profileData, stats, leaderData] = await Promise.all([
+      Assignments.getProfile(user.id),
+      Quiz.getStats(),
+      Leaderboard.get(),
+    ]);
+    const p = profileData.player;
+    if (p.position) document.getElementById('profile-position-select').value = p.position;
+    if (p.jersey_number) document.getElementById('profile-jersey-tab').value = p.jersey_number;
+
+    const s = stats.summary || {};
+    document.getElementById('profile-tab-perf').innerHTML = `
+      <div class="mini-stats">
+        <div class="mini-stat"><div class="val" style="color:var(--accent-blue)">${s.total_quizzes||0}</div><div class="lbl">Quizzes</div></div>
+        <div class="mini-stat"><div class="val" style="color:var(--accent-green)">${s.avg_score?Math.round(s.avg_score)+'%':'—'}</div><div class="lbl">Avg Score</div></div>
+        <div class="mini-stat"><div class="val" style="color:var(--accent-gold)">${s.best_score?Math.round(s.best_score)+'%':'—'}</div><div class="lbl">Best</div></div>
+      </div>`;
+
+    const myRank = leaderData.findIndex(e => e.id === user.id) + 1;
+    const medals = ['🥇','🥈','🥉'];
+    document.getElementById('profile-tab-rank').innerHTML = myRank > 0
+      ? `<div style="text-align:center;padding:12px 0;">
+          <div style="font-size:48px;">${myRank <= 3 ? medals[myRank-1] : ''}</div>
+          <div style="font-size:36px;font-weight:900;color:var(--accent-gold);">#${myRank}</div>
+          <div style="font-size:13px;color:var(--text-muted);">out of ${leaderData.length} players</div>
+        </div>`
+      : '<p style="color:var(--text-muted);font-size:13px;">Complete a quiz to get ranked.</p>';
+  } catch(e) {
+    document.getElementById('profile-tab-perf').innerHTML = '<p style="color:var(--text-muted);font-size:13px;">Could not load stats.</p>';
+    document.getElementById('profile-tab-rank').innerHTML = '<p style="color:var(--text-muted);font-size:13px;">Could not load ranking.</p>';
+  }
+}
+
+async function saveProfileTab() {
+  const position = document.getElementById('profile-position-select').value;
+  const jersey_number = document.getElementById('profile-jersey-tab').value.trim();
+  const btn = document.getElementById('btn-save-profile-tab');
+  btnState(btn, 'loading', 'Saving...');
+  try {
+    await Assignments.updateProfile(user.id, { position, jersey_number });
+    btnState(btn, 'success', 'Saved!');
+    showAlert('profile-tab-alert', 'Profile updated!', 'success');
+  } catch(err) {
+    btnState(btn, 'error', '✖ Error');
+    showAlert('profile-tab-alert', err.message, 'error');
+  }
+}
+
+// ── Quiz Modal ────────────────────────────────────────────────────
+let activeQuizId = null;
+let activeQuestions = [];
+let activeAnswers = {};
+let quizSubmitting = false;
+let drawCanvases = {};  // qId → fabric.Canvas
+let canvasModes = {};   // qId → mode string
+
+async function openQuizModal(quizId, retake = false) {
+  activeQuizId = quizId;
+  activeAnswers = {};
+  quizSubmitting = false;
+  // Dispose any previous draw canvases
+  Object.values(drawCanvases).forEach(c => { try { c.dispose(); } catch(e){} });
+  drawCanvases = {};
+  canvasModes = {};
+  document.getElementById('quiz-modal').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  document.getElementById('modal-quiz-body').innerHTML = '<div class="loading"><div class="spinner"></div> Loading quiz...</div>';
+
+  try {
+    const { quiz, questions, submission } = await Assignments.getQuiz(quizId);
+    document.getElementById('modal-quiz-title').textContent = quiz.title;
+    activeQuestions = questions;
+
+    if (submission && !retake) {
+      renderQuizResults({ score: submission.score, total_points: submission.total_points, percentage: submission.percentage, grade: getGrade(submission.percentage), results: [] });
+      return;
+    }
+
+    renderQuizForm(quiz, questions);
+  } catch (err) {
+    document.getElementById('modal-quiz-body').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function renderQuizForm(quiz, questions) {
+  const body = document.getElementById('modal-quiz-body');
+  body.innerHTML = `
+    ${quiz.description ? `<p style="color:var(--text-secondary);font-size:14px;margin-bottom:20px;">${quiz.description}</p>` : ''}
+    ${quiz.due_date ? `<p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;">Due: ${formatDate(quiz.due_date)}</p>` : ''}
+    <div id="modal-questions">
+      ${questions.map((q, i) => {
+        const isDP = q.question_type === 'draw_play';
+        const isFR = q.question_type === 'free_response';
+        const typeBadge = isDP
+          ? '<span class="qtype-badge qtype-dp">Draw Play</span>'
+          : isFR ? '<span class="qtype-badge" style="background:rgba(168,85,247,0.15);color:#a855f7;border-color:rgba(168,85,247,0.3);">Free Response</span>'
+          : '<span class="qtype-badge qtype-mc">Multiple Choice</span>';
+        const questionHtml = isDP ? buildDrawPlayQuestion(q, i) : isFR ? buildFreeResponseQuestion(q) : buildMCQuestion(q, i);
+        const qImgHtml = q.reference_image
+          ? `<img src="${Assignments.refImageUrl(q.reference_image)}" style="max-width:100%;max-height:220px;border-radius:8px;margin-bottom:10px;display:block;">`
+          : '';
+        return `
+          <div class="quiz-question-card" style="margin-bottom:24px;" id="mq-${q.id}">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <span style="font-size:13px;color:var(--text-muted);">Q${i+1} · ${q.points} pt${q.points !== 1 ? 's' : ''}</span>
+              ${typeBadge}
+            </div>
+            ${qImgHtml}
+            <div class="question-text" style="font-size:16px;margin-bottom:12px;">${q.question}</div>
+            ${questionHtml}
+          </div>`;
+      }).join('')}
+    </div>
+    <div id="modal-alert" style="margin-bottom:12px;"></div>
+    <div style="display:flex;gap:12px;justify-content:flex-end;">
+      <button class="btn btn-secondary" onclick="closeQuizModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitModalQuiz()" id="btn-submit-quiz">Submit Quiz</button>
+    </div>
+  `;
+
+  // Initialize draw canvases after DOM is rendered
+  questions.forEach(q => {
+    if (q.question_type === 'draw_play') {
+      setTimeout(() => initDrawCanvas(q.id, q.reference_image), 50);
+    }
+  });
+  // Wire up free-response textareas to save answer on input
+  questions.forEach(q => {
+    if (q.question_type === 'free_response') {
+      const ta = document.getElementById(`fr-${q.id}`);
+      if (ta) ta.addEventListener('input', () => { activeAnswers[q.id] = ta.value; });
+    }
+  });
+}
+
+function buildMCQuestion(q, i) {
+  return `
+    <div class="quiz-options">
+      ${['A','B','C','D'].map(k => `
+        <button class="quiz-option" id="mopt-${q.id}-${k}" onclick="selectModalAnswer(${q.id},'${k}')">
+          <span class="option-letter">${k}</span> ${q[`option_${k.toLowerCase()}`]}
+        </button>
+      `).join('')}
+    </div>`;
+}
+
+function buildFreeResponseQuestion(q) {
+  return `
+    <div style="margin-top:4px;">
+      <textarea id="fr-${q.id}" class="form-input" rows="5" placeholder="Type your answer here..."
+        style="width:100%;resize:vertical;font-size:14px;line-height:1.6;"
+        oninput="activeAnswers[${q.id}]=this.value"></textarea>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Your response will be reviewed and graded by your coach.</div>
+    </div>`;
+}
+
+function buildDrawPlayQuestion(q, i) {
+  const refImgHtml = q.reference_image
+    ? `<img src="${Assignments.refImageUrl(q.reference_image)}" class="draw-ref-img" alt="Reference play">`
+    : '';
+  return `
+    ${refImgHtml}
+    <div class="draw-play-container">
+      <div class="draw-toolbar" id="dt-${q.id}">
+        <button class="dt-btn active" id="dt-${q.id}-select" onclick="setDrawMode(${q.id},'select')" title="Move / select players">↖ Move</button>
+        <div class="dt-separator"></div>
+        <button class="dt-btn" id="dt-${q.id}-offense" onclick="setDrawMode(${q.id},'offense')" title="Click field to add offensive player">🔵 + Off</button>
+        <button class="dt-btn" id="dt-${q.id}-defense" onclick="setDrawMode(${q.id},'defense')" title="Click field to add defensive player">🔴 + Def</button>
+        <div class="dt-separator"></div>
+        <button class="dt-btn" id="dt-${q.id}-route" onclick="setDrawMode(${q.id},'route')" title="Draw a route (freehand)">✏️ Route</button>
+        <div class="dt-separator"></div>
+        <button class="dt-btn" onclick="preloadDLine(${q.id})" title="Add defensive line across from O-line">🛡️ D-Line</button>
+        <button class="dt-btn" onclick="deleteSelectedObj(${q.id})" title="Delete selected object">🗑️</button>
+        <button class="dt-btn dt-clear" onclick="clearDrawCanvas(${q.id})" title="Clear all players and routes">✕ Clear</button>
+      </div>
+      <div class="field-canvas-wrap field-vertical" id="fcw-${q.id}">
+        <canvas id="dc-${q.id}"></canvas>
+      </div>
+      <div class="draw-legend">
+        <span style="display:flex;align-items:center;gap:5px;">
+          <span style="width:14px;height:14px;background:#3b9ede;border-radius:50%;border:2px solid #fff;display:inline-block;flex-shrink:0;"></span> Offense
+        </span>
+        <span style="display:flex;align-items:center;gap:5px;">
+          <span style="width:14px;height:14px;background:#3b9ede;border-radius:3px;border:2px solid #fff;display:inline-block;flex-shrink:0;"></span> Center
+        </span>
+        <span style="display:flex;align-items:center;gap:5px;">
+          <span style="width:14px;height:14px;background:#e63946;border-radius:50%;border:2px solid #fff;display:inline-block;flex-shrink:0;"></span> Defense
+        </span>
+        <span style="display:flex;align-items:center;gap:4px;">
+          <span style="width:22px;height:2px;background:#ff9f43;display:inline-block;vertical-align:middle;"></span> Route
+        </span>
+        <span style="margin-left:auto;font-size:11px;color:var(--text-muted);">Double-tap player to label</span>
+      </div>
+    </div>`;
+}
+
+// ── Draw Canvas System (Vertical Field) ──────────────────────────
+const FIELD_LOS_FRAC = 0.70; // LOS at 70% from top — 25 yd route space above, 10 yd stack below
+
+function initDrawCanvas(qId, referenceImage) {
+  const wrap = document.getElementById(`fcw-${qId}`);
+  if (!wrap) return;
+  const W = Math.max(300, (wrap.clientWidth || 440) - 2);
+  const H = Math.round(W * 1.05); // focused 35-yard view (shorter than full-field)
+
+  const canvas = new fabric.Canvas(`dc-${qId}`, {
+    width: W, height: H,
+    backgroundColor: '#174d0f',
+    selection: true,
+  });
+
+  drawVerticalField(canvas, W, H);
+  preloadOLine(canvas, W, H);
+
+  drawCanvases[qId] = canvas;
+  canvasModes[qId] = 'select';
+
+  // Click on empty canvas to add player — stays in placement mode for continuous placement
+  canvas.on('mouse:down', (opt) => {
+    const mode = canvasModes[qId];
+    if (mode === 'select' || mode === 'route') return;
+    if (opt.target) return; // clicked existing object — drag/select it instead
+    const p = canvas.getPointer(opt.e);
+    if (mode === 'offense') addPlayer(canvas, p.x, p.y, 'offense', '');
+    else if (mode === 'defense') addPlayer(canvas, p.x, p.y, 'defense', '');
+    // Stay in current mode for continuous placement — user clicks Move to exit
+  });
+
+  // Double-click player to edit label
+  canvas.on('mouse:dblclick', (opt) => {
+    const target = opt.target;
+    if (!target || !target._playerType) return;
+    const cur = target._playerLabel || '';
+    const next = prompt('Position label (e.g. QB, X, Z, H, WR, CB):', cur);
+    if (next !== null) {
+      rebuildPlayerLabel(canvas, target, next.trim().toUpperCase().slice(0, 4));
+      saveDrawing(qId);
+    }
+  });
+
+  canvas.on('object:added',    () => saveDrawing(qId));
+  canvas.on('object:modified', () => saveDrawing(qId));
+  canvas.on('object:removed',  () => saveDrawing(qId));
+  canvas.on('path:created',    () => saveDrawing(qId));
+}
+
+function drawVerticalField(canvas, W, H) {
+  const objs     = [];
+  const LOS_Y    = H * FIELD_LOS_FRAC;
+  const pixPer5  = H / 7; // 7 sections × 5 yards = 35-yard focused view
+
+  // Sidelines
+  for (const x of [1, W-1]) {
+    objs.push(new fabric.Line([x, 0, x, H], {
+      stroke:'rgba(255,255,255,0.5)', strokeWidth:2, selectable:false, evented:false,
+    }));
+  }
+
+  // Top / bottom field boundary
+  for (const y of [1, H-1]) {
+    objs.push(new fabric.Line([0, y, W, y], {
+      stroke:'rgba(255,255,255,0.35)', strokeWidth:2, selectable:false, evented:false,
+    }));
+  }
+
+  // 5-yard lines ABOVE LOS (offense attacking upfield)
+  for (let yd = 5; yd <= 30; yd += 5) {
+    const y = LOS_Y - (yd / 5) * pixPer5;
+    if (y < 2) break;
+    objs.push(new fabric.Line([0, y, W, y], {
+      stroke:'rgba(255,255,255,0.18)', strokeWidth:1, selectable:false, evented:false,
+    }));
+    // Hash marks
+    for (const xf of [0.33, 0.67]) {
+      objs.push(new fabric.Line([W*xf-5, y, W*xf+5, y], {
+        stroke:'rgba(255,255,255,0.3)', strokeWidth:1.5, selectable:false, evented:false,
+      }));
+    }
+    // Yard label
+    objs.push(new fabric.Text(String(yd), {
+      left:6, top:y-8, fontSize:9, fill:'rgba(255,255,255,0.3)',
+      selectable:false, evented:false,
+    }));
+  }
+
+  // 5-yard lines BELOW LOS (behind offense)
+  for (let yd = 5; yd <= 10; yd += 5) {
+    const y = LOS_Y + (yd / 5) * pixPer5;
+    if (y > H - 2) break;
+    objs.push(new fabric.Line([0, y, W, y], {
+      stroke:'rgba(255,255,255,0.1)', strokeWidth:1, selectable:false, evented:false,
+    }));
+  }
+
+  // Line of Scrimmage — golden dashed
+  objs.push(new fabric.Line([0, LOS_Y, W, LOS_Y], {
+    stroke:'#ffd700', strokeWidth:2.5, strokeDashArray:[10, 6],
+    selectable:false, evented:false,
+  }));
+  objs.push(new fabric.Text('LOS', {
+    left:W-6, top:LOS_Y-14, fontSize:10, fill:'#ffd700',
+    fontWeight:'bold', originX:'right', selectable:false, evented:false,
+  }));
+
+  // Attack direction indicator
+  objs.push(new fabric.Text('▲ ATTACK', {
+    left:W/2, top:10, fontSize:9, fill:'rgba(255,255,255,0.22)',
+    fontWeight:'bold', originX:'center', selectable:false, evented:false,
+  }));
+
+  canvas.add(...objs);
+}
+
+// Preload O-Line: LT LG C RG RT just below LOS
+function preloadOLine(canvas, W, H) {
+  const R      = Math.max(8, Math.round(W / 42));
+  const LOS_Y  = H * FIELD_LOS_FRAC;
+  const cx     = W / 2;
+  const gap    = R * 3;
+  const y      = LOS_Y + R + 6;
+
+  const lineup = [
+    { label:'LT', dx:-2*gap, shape:'circle' },
+    { label:'LG', dx:-1*gap, shape:'circle' },
+    { label:'C',  dx:0,      shape:'square' },
+    { label:'RG', dx:+1*gap, shape:'circle' },
+    { label:'RT', dx:+2*gap, shape:'circle' },
+  ];
+  lineup.forEach(p => addPlayer(canvas, cx + p.dx, y, 'offense', p.label, p.shape));
+}
+
+// Add defensive line just above LOS
+function preloadDLine(qId) {
+  const canvas = drawCanvases[qId];
+  if (!canvas) return;
+  const W     = canvas.width;
+  const H     = canvas.height;
+  const R     = Math.max(8, Math.round(W / 42));
+  const LOS_Y = H * FIELD_LOS_FRAC;
+  const cx    = W / 2;
+  const gap   = R * 3;
+  const y     = LOS_Y - R - 6;
+
+  const lineup = [
+    { label:'DE', dx:-1.5*gap },
+    { label:'DT', dx:-0.5*gap },
+    { label:'DT', dx:+0.5*gap },
+    { label:'DE', dx:+1.5*gap },
+  ];
+  lineup.forEach(p => addPlayer(canvas, cx + p.dx, y, 'defense', p.label, 'circle'));
+  saveDrawing(qId);
+}
+
+// Create a player group: { x, y, label, side, shape }
+function addPlayer(canvas, x, y, side, label, shape) {
+  shape = shape || 'circle';
+  label = (label || '').toUpperCase().slice(0, 4);
+  const isOff  = side === 'offense';
+  const color  = isOff ? '#3b9ede' : '#e63946';
+  const R      = Math.max(8, Math.round(canvas.width / 42)); // responsive radius
+
+  let shapeObj;
+  if (shape === 'square') {
+    shapeObj = new fabric.Rect({
+      width: R*2, height: R*2, rx:3, ry:3,
+      fill:color, stroke:'#fff', strokeWidth:1.5,
+      originX:'center', originY:'center',
+    });
+  } else {
+    shapeObj = new fabric.Circle({
+      radius:R, fill:color, stroke:'#fff', strokeWidth:1.5,
+      originX:'center', originY:'center',
+    });
+  }
+
+  const fs = label.length > 2 ? Math.max(7, R - 3) : Math.max(8, R - 1);
+  const textObj = new fabric.Text(label, {
+    fontSize:fs, fontWeight:'bold', fill:'#fff',
+    fontFamily:'Arial,sans-serif',
+    originX:'center', originY:'center',
+  });
+
+  const group = new fabric.Group([shapeObj, textObj], {
+    left: x - R, top: y - R,
+    hasControls: false, hasBorders: true,
+    borderColor: 'rgba(255,255,255,0.6)',
+    cornerColor: '#fff',
+  });
+  group._playerType  = side;
+  group._playerLabel = label;
+  group._playerShape = shape;
+
+  canvas.add(group);
+  canvas.renderAll();
+  return group;
+}
+
+// Rebuild player with a new label (Fabric groups don't allow in-place text edits)
+function rebuildPlayerLabel(canvas, group, newLabel) {
+  const cx    = group.left + group.width  / 2;
+  const cy    = group.top  + group.height / 2;
+  const side  = group._playerType;
+  const shape = group._playerShape || 'circle';
+  canvas.remove(group);
+  const next  = addPlayer(canvas, cx, cy, side, newLabel, shape);
+  canvas.setActiveObject(next);
+  canvas.renderAll();
+}
+
+function setDrawMode(qId, mode) {
+  canvasModes[qId] = mode;
+  const canvas = drawCanvases[qId];
+  if (!canvas) return;
+
+  ['select','offense','defense','route'].forEach(m => {
+    const btn = document.getElementById(`dt-${qId}-${m}`);
+    if (btn) btn.classList.toggle('active', m === mode);
+  });
+
+  if (mode === 'route') {
+    canvas.isDrawingMode = true;
+    canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
+    canvas.freeDrawingBrush.color = '#ff9f43';
+    canvas.freeDrawingBrush.width = 3;
+    canvas.freeDrawingBrush.decimate = 3;
+  } else {
+    canvas.isDrawingMode = false;
+  }
+}
+
+function deleteSelectedObj(qId) {
+  const canvas = drawCanvases[qId];
+  if (!canvas) return;
+  const active = canvas.getActiveObject();
+  if (active) { canvas.remove(active); canvas.discardActiveObject(); canvas.renderAll(); }
+}
+
+function clearDrawCanvas(qId) {
+  const canvas = drawCanvases[qId];
+  if (!canvas) return;
+  canvas.getObjects().filter(o => o.selectable !== false).forEach(o => canvas.remove(o));
+  preloadOLine(canvas, canvas.width, canvas.height);
+  canvas.renderAll();
+  saveDrawing(qId);
+}
+
+function saveDrawing(qId) {
+  const canvas = drawCanvases[qId];
+  if (!canvas) return;
+  // Store player metadata alongside canvas JSON for structured storage
+  const players = canvas.getObjects()
+    .filter(o => o._playerType)
+    .map(o => ({
+      x: o.left + (o.width||30)/2,
+      y: o.top  + (o.height||30)/2,
+      label: o._playerLabel || '',
+      type: o._playerType,
+      shape: o._playerShape || 'circle',
+    }));
+  activeAnswers[qId] = { canvasJSON: canvas.toJSON(), players };
+}
+
+function selectModalAnswer(qId, key) {
+  activeAnswers[qId] = key;
+  ['A','B','C','D'].forEach(k => {
+    const btn = document.getElementById(`mopt-${qId}-${k}`);
+    if (btn) btn.classList.toggle('selected', k === key);
+  });
+}
+
+async function submitModalQuiz() {
+  if (quizSubmitting) return;
+
+  // Check all questions answered (draw_play/free_response are always accepted)
+  const unanswered = activeQuestions.filter(q => {
+    if (q.question_type === 'draw_play' || q.question_type === 'free_response') return false;
+    return !activeAnswers[q.id];
+  });
+  if (unanswered.length > 0) {
+    showAlert('modal-alert', `Please answer all questions (${unanswered.length} remaining).`, 'error');
+    return;
+  }
+
+  // Capture any draw canvases not yet saved
+  activeQuestions.forEach(q => {
+    if (q.question_type === 'draw_play' && drawCanvases[q.id]) {
+      activeAnswers[q.id] = drawCanvases[q.id].toJSON();
+    }
+  });
+
+  quizSubmitting = true;
+  const btn = document.getElementById('btn-submit-quiz');
+  btnState(btn, 'loading', 'Submitting...');
+
+  try {
+    const answers = activeQuestions.map(q => {
+      if (q.question_type === 'draw_play') {
+        return { question_id: q.id, selected_answer: 'DRAWING', drawing_data: activeAnswers[q.id] || null };
+      }
+      if (q.question_type === 'free_response') {
+        return { question_id: q.id, selected_answer: 'MANUAL', response_text: activeAnswers[q.id] || '' };
+      }
+      return { question_id: q.id, selected_answer: activeAnswers[q.id] };
+    });
+    const result = await Assignments.submitQuiz(activeQuizId, answers);
+    btnState(btn, 'success', 'Submitted!');
+    setTimeout(() => {
+      Object.values(drawCanvases).forEach(c => { try { c.dispose(); } catch(e){} });
+      drawCanvases = {};
+      renderQuizResults(result);
+    }, 600);
+    loadFeed();
+    assignmentsLoaded = false;
+    progressLoaded = false;
+  } catch (err) {
+    showAlert('modal-alert', err.message, 'error');
+    btnState(btn, 'error', '✖ Error — try again');
+    quizSubmitting = false;
+  }
+}
+
+function renderQuizResults(result) {
+  const { score, total_points, percentage, grade, results,
+          manual_count = 0, mc_count, mc_score, mc_total } = result;
+  const manualTypes = ['draw_play', 'free_response'];
+  const allManual = manual_count > 0 && mc_count === 0;
+  const mixed     = manual_count > 0 && mc_count > 0;
+
+  function rowBorder(r) {
+    if (manualTypes.includes(r.type)) return 'var(--accent-gold)';
+    return r.is_correct ? 'var(--accent-green)' : 'var(--accent)';
+  }
+
+  let headerHtml, pendingNote = '';
+
+  if (allManual) {
+    headerHtml = `
+      <div style="text-align:center;padding:24px 0;">
+        <div style="font-size:52px;margin-bottom:8px;"><i class="fa-regular fa-clock" style="color:var(--accent-gold);"></i></div>
+        <div style="font-size:24px;font-weight:900;color:var(--accent-gold);">Awaiting Grading</div>
+        <div style="color:var(--text-secondary);margin:8px 0;">Your submission is pending coach review.</div>
+      </div>`;
+  } else if (mixed) {
+    const mPct   = mc_total > 0 ? Math.round(mc_score / mc_total * 100) : 0;
+    const mGrade = getGrade(mPct);
+    const mClass = getGradeClass(mGrade);
+    headerHtml = `
+      <div style="text-align:center;padding:24px 0;">
+        <div style="font-size:72px;font-weight:900;" class="${mClass}">${mPct}%</div>
+        <div style="font-size:32px;font-weight:900;" class="${mClass}">${mGrade}</div>
+        <div style="color:var(--text-secondary);margin:8px 0;">${mc_score} / ${mc_total} pts (multiple choice)</div>
+      </div>`;
+    pendingNote = `<div style="margin:12px 0;padding:10px 14px;background:rgba(253,196,0,0.1);border:1px solid rgba(253,196,0,0.3);border-radius:8px;font-size:13px;color:var(--accent-gold);"><i class="fa-regular fa-clock"></i> ${manual_count} question${manual_count > 1 ? 's' : ''} pending coach review — final score will update when graded.</div>`;
+  } else {
+    const gradeClass = getGradeClass(grade);
+    const msg = percentage >= 90 ? 'Excellent work!' : percentage >= 80 ? 'Great job!' : percentage >= 70 ? 'Good effort!' : 'Keep studying!';
+    headerHtml = `
+      <div style="text-align:center;padding:24px 0;">
+        <div style="font-size:72px;font-weight:900;" class="${gradeClass}">${Math.round(percentage)}%</div>
+        <div style="font-size:32px;font-weight:900;" class="${gradeClass}">${grade}</div>
+        <div style="color:var(--text-secondary);margin:8px 0;">${score} / ${total_points} points · ${msg}</div>
+      </div>`;
+  }
+
+  document.getElementById('modal-quiz-body').innerHTML = `
+    ${headerHtml}
+    ${pendingNote}
+    ${results && results.length ? `
+      <h4 style="font-size:14px;font-weight:700;margin:20px 0 12px;color:var(--text-secondary);">Review</h4>
+      ${results.map((r, i) => `
+        <div style="padding:12px;background:var(--bg-secondary);border-radius:var(--radius-sm);margin-bottom:8px;border-left:3px solid ${rowBorder(r)};">
+          <div style="font-size:13px;font-weight:600;margin-bottom:6px;">Q${i+1}: ${r.question}</div>
+          ${manualTypes.includes(r.type)
+            ? `<div style="font-size:12px;color:var(--accent-gold);"><i class="fa-regular fa-clock"></i> ${r.type === 'free_response' ? 'Free Response' : 'Draw Play'} — awaiting coach review</div>`
+            : `${!r.is_correct ? `<div style="font-size:12px;color:var(--accent);">Your answer: ${r.selected} — ${r.options[r.selected]}</div>` : ''}
+               <div style="font-size:12px;color:var(--accent-green);">✓ Correct: ${r.correct} — ${r.options[r.correct]}</div>`
+          }
+        </div>
+      `).join('')}
+    ` : ''}
+    <div style="margin-top:20px;text-align:center;">
+      <button class="btn btn-primary" onclick="closeQuizModal()">Close</button>
+    </div>
+  `;
+}
+
+function closeQuizModal() {
+  document.getElementById('quiz-modal').style.display = 'none';
+  document.body.style.overflow = '';
+  Object.values(drawCanvases).forEach(c => { try { c.dispose(); } catch(e){} });
+  drawCanvases = {};
+  canvasModes = {};
+}
+
+document.getElementById('quiz-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeQuizModal(); });
+
+// ── Playbook (player view) ────────────────────────────────────────
+let pbPlayerEntries = [];
+let pbPlayerFilter = 'all';
+let pbPlayerLoaded = false;
+
+async function loadPlayerPlaybook() {
+  pbPlayerLoaded = true;
+  try {
+    pbPlayerEntries = (await Playbook.getAll()).filter(e => (e.play_category || 'General') !== 'General');
+    renderPlayerPlaybook();
+  } catch (err) {
+    document.getElementById('pb-player-list').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function filterPlayerPlaybook(filter, filterType, chip) {
+  pbPlayerFilter = filter;
+  document.querySelectorAll('#pb-player-filters .filter-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  renderPlayerPlaybook();
+}
+
+function renderPlayerPlaybook() {
+  const el = document.getElementById('pb-player-list');
+  const q = (document.getElementById('pb-player-search')?.value || '').toLowerCase().trim();
+  let list = pbPlayerEntries.filter(e => (e.play_category || 'General') !== 'General');
+
+  if (q) list = list.filter(e => e.title.toLowerCase().includes(q));
+
+  if (pbPlayerFilter === 'pinned') {
+    list = list.filter(e => e.pinned);
+  } else if (pbPlayerFilter !== 'all') {
+    list = list.filter(e => (e.play_category || 'General') === pbPlayerFilter);
+  }
+
+  document.getElementById('pb-player-count').textContent = `${list.length} entr${list.length !== 1 ? 'ies' : 'y'}`;
+
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📚</div><p>${pbPlayerFilter === 'all' && !q ? 'No playbook entries yet.' : 'No entries match.'}</p></div>`;
+    return;
+  }
+
+  if (pbPlayerFilter !== 'all' || q) {
+    el.innerHTML = `<div class="pb-card-grid">${list.map(e => buildPlayerPbCard(e)).join('')}</div>`;
+    return;
+  }
+
+  const CAT_ORDER = ['Run Plays', 'Pass Plays', '7-on-7 Plays', 'Game Plans', 'General'];
+  const CAT_ICONS = { 'Run Plays':'🏃', 'Pass Plays':'🎯', '7-on-7 Plays':'7️⃣', 'Game Plans':'📋', 'General':'📁' };
+  const CAT_COLORS = {
+    'Run Plays': 'var(--accent-green)',
+    'Pass Plays': 'var(--accent-blue)',
+    '7-on-7 Plays': 'var(--accent-gold)',
+    'Game Plans': '#a855f7',
+    'General': 'var(--text-muted)',
+  };
+
+  const pinned = list.filter(e => e.pinned);
+  const sections = [];
+
+  if (pinned.length) sections.push({ label: 'Pinned Plays', icon: '📌', color: 'var(--accent-gold)', items: pinned });
+
+  for (const cat of CAT_ORDER) {
+    const items = list.filter(e => !e.pinned && (e.play_category || 'General') === cat);
+    if (items.length) sections.push({ label: cat, icon: CAT_ICONS[cat], color: CAT_COLORS[cat], items });
+  }
+
+  el.innerHTML = sections.map(s => `
+    <div class="pb-section">
+      <div class="pb-section-header">
+        <span class="pb-section-icon">${s.icon}</span>
+        <h3 style="color:${s.color}">${s.label}</h3>
+        <span class="pb-section-count">${s.items.length}</span>
+      </div>
+      <div class="pb-card-grid">${s.items.map(e => buildPlayerPbCard(e)).join('')}</div>
+    </div>
+  `).join('');
+}
+
+function buildPlayerPbCard(e) {
+  const iconMap = { image:'🖼️', pdf:'📄', video:'🎬', doc:'📝', file:'📎' };
+  const fileIcon = e.file_category ? (iconMap[e.file_category] || '📎') : '📢';
+  const fileUrl = e.file_category ? `/api/playbook/file/${e.id}` : null;
+  const canOpen = !!fileUrl;
+
+  let thumbHtml = `<div class="pb-thumb-icon">${fileIcon}</div>`;
+  if (e.file_category === 'image' && fileUrl) {
+    thumbHtml = `<img src="${fileUrl}" alt="${e.title}" loading="lazy" onerror="this.style.display='none'">`;
+  }
+
+  const catSlug = (e.play_category || 'General').toLowerCase().replace(/[^a-z]/g, '-').replace(/-+/g, '-');
+  const clickAttr = canOpen ? `onclick="openPlayerViewer(${e.id})"` : '';
+
+  return `
+    <div class="pb-card ${e.pinned ? 'pinned' : ''}" id="pb-player-card-${e.id}">
+      <div class="pb-card-thumb" ${clickAttr} style="${canOpen ? 'cursor:pointer;' : ''}">
+        ${thumbHtml}
+        ${e.pinned ? '<span class="pb-pin-badge">📌 Pinned</span>' : ''}
+        ${canOpen ? '<div class="pb-thumb-overlay"></div>' : ''}
+      </div>
+      <div class="pb-card-body" ${clickAttr} style="${canOpen ? 'cursor:pointer;' : ''}">
+        <div class="pb-card-title">${e.title}</div>
+        <div class="pb-card-meta">
+          <span class="play-cat-badge ${catSlug}">${e.play_category || 'General'}</span>
+          ${e.week_label ? `<span class="week-badge">${e.week_label}</span>` : ''}
+          <span>${formatDateTime(e.created_at)}</span>
+        </div>
+        ${e.description ? `<div class="pb-card-desc">${e.description}</div>` : ''}
+      </div>
+      ${fileUrl ? `<div class="pb-card-footer" onclick="event.stopPropagation()">
+        <a href="/api/playbook/download/${e.id}" class="btn btn-secondary btn-sm" download style="font-size:12px;">⬇️ Download</a>
+      </div>` : ''}
+    </div>`;
+}
+
+function formatPbSize(bytes) {
+  if (!bytes) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024*1024) return `${(bytes/1024).toFixed(1)} KB`;
+  return `${(bytes/(1024*1024)).toFixed(1)} MB`;
+}
+
+// ── Player Installs Panel ─────────────────────────────────────────
+let installsPlayerLoaded = false;
+let playerInstallEntries = [];
+let instPlayerFilter = 'all';
+
+async function loadPlayerInstalls() {
+  installsPlayerLoaded = true;
+  document.getElementById('inst-player-list').innerHTML = '<div class="loading"><div class="spinner"></div> Loading...</div>';
+  try {
+    playerInstallEntries = (await Playbook.getAll()).filter(e => (e.play_category || 'General') === 'General');
+    renderPlayerInstalls();
+  } catch (err) {
+    document.getElementById('inst-player-list').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function filterPlayerInstalls(filter, chip) {
+  instPlayerFilter = filter;
+  document.querySelectorAll('#inst-player-filters .filter-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  renderPlayerInstalls();
+}
+
+function renderPlayerInstalls() {
+  const el = document.getElementById('inst-player-list');
+  const q = (document.getElementById('inst-player-search')?.value || '').toLowerCase().trim();
+  let list = playerInstallEntries;
+  if (q) list = list.filter(e => e.title.toLowerCase().includes(q));
+  if (instPlayerFilter === 'pinned') list = list.filter(e => e.pinned);
+  document.getElementById('inst-player-count').textContent = `${list.length} entr${list.length !== 1 ? 'ies' : 'y'}`;
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🛠️</div><p>${!q && instPlayerFilter === 'all' ? 'No install materials yet.' : 'No entries match.'}</p></div>`;
+    return;
+  }
+  const pinned = list.filter(e => e.pinned);
+  const rest   = list.filter(e => !e.pinned);
+  const sections = [];
+  if (pinned.length) sections.push({ label: 'Pinned', icon: '📌', color: 'var(--accent-gold)', items: pinned });
+  if (rest.length)   sections.push({ label: 'All Installs', icon: '🛠️', color: 'var(--text-muted)', items: rest });
+  el.innerHTML = sections.map(s => `
+    <div class="pb-section">
+      <div class="pb-section-header">
+        <span class="pb-section-icon">${s.icon}</span>
+        <h3 style="color:${s.color}">${s.label}</h3>
+        <span class="pb-section-count">${s.items.length}</span>
+      </div>
+      <div class="pb-card-grid">${s.items.map(e => buildPlayerInstallCard(e)).join('')}</div>
+    </div>
+  `).join('');
+}
+
+function buildPlayerInstallCard(e) {
+  const iconMap = { image:'🖼️', pdf:'📄', video:'🎬', doc:'📝', file:'📎' };
+  const fileIcon = e.file_category ? (iconMap[e.file_category] || '📎') : '📢';
+  const fileUrl = e.file_category ? `/api/playbook/file/${e.id}` : null;
+  const canOpen = !!fileUrl;
+  let thumbHtml = `<div class="pb-thumb-icon">${fileIcon}</div>`;
+  if (e.file_category === 'image' && fileUrl) {
+    thumbHtml = `<img src="${fileUrl}" alt="${e.title}" loading="lazy" onerror="this.style.display='none'">`;
+  }
+  const clickAttr = canOpen ? `onclick="openPlayerInstallViewer(${e.id})"` : '';
+  return `
+    <div class="pb-card ${e.pinned ? 'pinned' : ''}" id="inst-player-card-${e.id}">
+      <div class="pb-card-thumb" ${clickAttr} style="${canOpen ? 'cursor:pointer;' : ''}">
+        ${thumbHtml}
+        ${e.pinned ? '<span class="pb-pin-badge">📌 Pinned</span>' : ''}
+        ${canOpen ? '<div class="pb-thumb-overlay"></div>' : ''}
+      </div>
+      <div class="pb-card-body" ${clickAttr} style="${canOpen ? 'cursor:pointer;' : ''}">
+        <div class="pb-card-title">${e.title}</div>
+        <div class="pb-card-meta">
+          ${e.week_label ? `<span class="week-badge">${e.week_label}</span>` : ''}
+          <span>${formatDateTime(e.created_at)}</span>
+        </div>
+        ${e.description ? `<div class="pb-card-desc">${e.description}</div>` : ''}
+      </div>
+      ${fileUrl ? `<div class="pb-card-footer" onclick="event.stopPropagation()">
+        <a href="/api/playbook/download/${e.id}" class="btn btn-secondary btn-sm" download style="font-size:12px;">⬇️ Download</a>
+      </div>` : ''}
+    </div>`;
+}
+
+let _instPlayerViewStart = 0;
+function openPlayerInstallViewer(id) {
+  const e = playerInstallEntries.find(x => x.id === id);
+  if (!e || !e.file_category) return;
+  _instPlayerViewStart = Date.now();
+  const fileUrl = `/api/playbook/file/${id}`;
+  const dlUrl   = `/api/playbook/download/${id}`;
+  let contentHtml = '';
+  if (e.file_category === 'image') {
+    contentHtml = `<img id="inst-p-img" src="${fileUrl}" alt="${e.title}" style="transform:scale(1);transition:transform 0.2s;transform-origin:top center;max-width:100%;height:auto;">`;
+  } else if (e.file_category === 'pdf') {
+    contentHtml = `<embed src="${fileUrl}#toolbar=1&navpanes=0&scrollbar=1" type="application/pdf" style="width:100%;min-height:calc(100vh - 80px);border:none;">`;
+  } else if (e.file_category === 'video') {
+    contentHtml = `<video controls autoplay style="max-width:100%;max-height:calc(100vh - 80px);border-radius:6px;"><source src="${fileUrl}" type="${e.file_type}">Your browser does not support video.</video>`;
+  }
+  const isImg = e.file_category === 'image';
+  let _zoom = 1;
+  const overlay = document.createElement('div');
+  overlay.className = 'pb-viewer-overlay';
+  overlay.id = 'inst-player-viewer';
+  overlay.innerHTML = `
+    <div class="pb-viewer-toolbar">
+      <span class="pb-viewer-toolbar-title">${e.title}</span>
+      ${isImg ? `<div class="pb-zoom-controls"><button class="pb-viewer-btn" id="ipv-out">−</button><span class="pb-zoom-level" id="ipv-lbl">100%</span><button class="pb-viewer-btn" id="ipv-in">+</button></div>` : ''}
+      <a href="${dlUrl}" class="pb-viewer-btn" download>⬇️ Download</a>
+      <button class="pb-viewer-btn close-btn" onclick="closePlayerInstallViewer(${id})">✕ Close</button>
+    </div>
+    <div class="pb-viewer-content">${contentHtml}</div>`;
+  if (isImg) {
+    overlay.querySelector('#ipv-in').onclick  = () => { _zoom=Math.min(4,_zoom+0.25); overlay.querySelector('#inst-p-img').style.transform=`scale(${_zoom})`; overlay.querySelector('#ipv-lbl').textContent=Math.round(_zoom*100)+'%'; };
+    overlay.querySelector('#ipv-out').onclick = () => { _zoom=Math.max(0.25,_zoom-0.25); overlay.querySelector('#inst-p-img').style.transform=`scale(${_zoom})`; overlay.querySelector('#ipv-lbl').textContent=Math.round(_zoom*100)+'%'; };
+  }
+  document.body.appendChild(overlay);
+  document.body.style.overflow = 'hidden';
+  const esc = ev => { if (ev.key === 'Escape') { closePlayerInstallViewer(id); document.removeEventListener('keydown', esc); } };
+  document.addEventListener('keydown', esc);
+}
+
+function closePlayerInstallViewer(id) {
+  const v = document.getElementById('inst-player-viewer');
+  if (v) v.remove();
+  document.body.style.overflow = '';
+  if (id && _instPlayerViewStart) {
+    const dur = Math.round((Date.now() - _instPlayerViewStart) / 1000);
+    if (dur > 2) Playbook.logView(id, dur).catch(() => {});
+    _instPlayerViewStart = 0;
+  }
+}
+
+// ── Player Scouting Reports Panel ────────────────────────────────
+let scoutingPlayerLoaded = false;
+let playerScoutingReports = [];
+
+async function loadPlayerScouting() {
+  scoutingPlayerLoaded = true;
+  document.getElementById('sc-player-list').innerHTML = '<div class="loading"><div class="spinner"></div> Loading...</div>';
+  try {
+    playerScoutingReports = await Scouting.getAll();
+    renderPlayerScouting();
+  } catch (err) {
+    document.getElementById('sc-player-list').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function renderPlayerScouting() {
+  const el = document.getElementById('sc-player-list');
+  const q = (document.getElementById('sc-player-search')?.value || '').toLowerCase().trim();
+  let list = playerScoutingReports;
+  if (q) list = list.filter(r => r.title.toLowerCase().includes(q) || r.player_name.toLowerCase().includes(q));
+  document.getElementById('sc-player-count').textContent = `${list.length} report${list.length !== 1 ? 's' : ''}`;
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🔭</div><p>${!q ? 'No scouting reports yet.' : 'No reports match.'}</p></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="pb-card-grid">${list.map(r => buildPlayerScoutingCard(r)).join('')}</div>`;
+}
+
+function buildPlayerScoutingCard(r) {
+  let preview = '';
+  let playerLine = r.player_name;
+  try {
+    const c = JSON.parse(r.content);
+    if (r.template_type === 'basic') {
+      if (c.players?.length) {
+        playerLine = c.players.map(p => `#${p.number}`).join(' · ');
+        preview = c.players.map(p => [p.strengths, p.weaknesses, p.notes].filter(Boolean).join(', ')).filter(Boolean).join(' | ').slice(0, 120);
+      } else {
+        preview = [c.strengths, c.weaknesses, c.notes].filter(Boolean).join(' · ').slice(0, 120);
+      }
+    } else if (c.sections?.length) {
+      preview = c.sections.map(s => s.content).filter(Boolean).join(' · ').slice(0, 120);
+    }
+  } catch (e) { preview = ''; }
+
+  const badge = r.template_type === 'custom'
+    ? '<span style="background:#7c3aed;color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;">Custom</span>'
+    : '<span style="background:#2563eb;color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;">Basic</span>';
+
+  return `
+    <div class="pb-card" style="cursor:pointer;" onclick="openPlayerScoutingView(${r.id})">
+      <div class="pb-card-thumb" style="background:linear-gradient(135deg,#1e3a5f,#0f2340);display:flex;align-items:center;justify-content:center;min-height:80px;">
+        <span style="font-size:2rem;">🔭</span>
+      </div>
+      <div class="pb-card-body">
+        <div class="pb-card-title">${r.title}</div>
+        <div class="pb-card-meta" style="gap:6px;flex-wrap:wrap;">
+          ${badge}
+          <span style="font-size:12px;color:var(--text-muted);">${playerLine}</span>
+          <span style="font-size:12px;color:var(--text-muted);">${formatDateTime(r.created_at)}</span>
+        </div>
+        ${preview ? `<div class="pb-card-desc" style="color:var(--text-muted);font-size:12px;margin-top:6px;">${preview}</div>` : ''}
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">by ${r.coach_name || 'Coach'}</div>
+      </div>
+    </div>`;
+}
+
+function openPlayerScoutingView(id) {
+  const r = playerScoutingReports.find(x => x.id === id);
+  if (!r) return;
+  let bodyHtml = '';
+  let c = {};
+  try {
+    c = JSON.parse(r.content);
+    const scField = (label, text) => !text ? '' : `
+      <div style="margin-bottom:10px;">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:4px;">${label}</div>
+        <div style="font-size:13px;color:var(--text-primary);white-space:pre-wrap;line-height:1.6;">${text}</div>
+      </div>`;
+    if (r.template_type === 'basic') {
+      if (c.players?.length) {
+        bodyHtml = c.players.map((p, i) => `
+          <div style="border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:14px;background:#f8fafc;">
+            <div style="font-size:12px;font-weight:700;color:#16a34a;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+              Player #${p.number || (i + 1)}
+            </div>
+            ${scField('Strengths', p.strengths)}
+            ${scField('Weaknesses', p.weaknesses)}
+            ${scField('Notes', p.notes)}
+          </div>`).join('') || '';
+      } else {
+        bodyHtml = [
+          scField('Strengths', c.strengths),
+          scField('Weaknesses', c.weaknesses),
+          scField('Notes', c.notes),
+        ].join('');
+      }
+    } else if (c.sections?.length) {
+      bodyHtml = c.sections.map(s => scField(s.label || 'Section', s.content || '')).join('');
+    }
+  } catch (e) { bodyHtml = '<p style="color:var(--text-muted)">Unable to load content.</p>'; }
+
+  const badge = r.template_type === 'custom'
+    ? '<span style="background:#7c3aed;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:600;margin-left:10px;">Custom</span>'
+    : '<span style="background:#2563eb;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:600;margin-left:10px;">Basic</span>';
+
+  const overlay = document.createElement('div');
+  overlay.id = 'sc-player-viewer';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;flex-direction:column;overflow-y:auto;';
+  overlay.innerHTML = `
+    <div style="max-width:720px;width:100%;margin:40px auto;background:var(--bg-card);border-radius:12px;padding:32px;position:relative;">
+      <button onclick="closePlayerScoutingView()" style="position:absolute;top:16px;right:16px;background:transparent;border:none;font-size:20px;cursor:pointer;color:var(--text-muted);">✕</button>
+      <div style="margin-bottom:24px;">
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+          <h2 style="font-size:20px;font-weight:700;color:var(--text-primary);margin:0;">${r.title}</h2>${badge}
+        </div>
+        <div style="font-size:13px;color:var(--text-muted);">${r.template_type === 'basic' && c.players?.length ? 'Players: <strong>' + c.players.map(p => '#'+p.number).join(', ') + '</strong>' : 'Player: <strong>' + r.player_name + '</strong>'} &nbsp;·&nbsp; Coach: ${r.coach_name || 'Coach'} &nbsp;·&nbsp; ${formatDate(r.created_at)}</div>
+      </div>
+      <div>${bodyHtml || '<p style="color:var(--text-muted)">No content.</p>'}</div>
+    </div>`;
+  overlay.addEventListener('click', e => { if (e.target === overlay) closePlayerScoutingView(); });
+  document.body.appendChild(overlay);
+  document.body.style.overflow = 'hidden';
+  const esc = ev => { if (ev.key === 'Escape') { closePlayerScoutingView(); document.removeEventListener('keydown', esc); } };
+  document.addEventListener('keydown', esc);
+}
+
+function closePlayerScoutingView() {
+  const v = document.getElementById('sc-player-viewer');
+  if (v) v.remove();
+  document.body.style.overflow = '';
+}
+
+// Extend showPanel to handle playbook
+const _origShowPanel = showPanel;
+function showPanel(name, btn, markRead = true) {
+  document.querySelectorAll('.panel-section').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-link[data-panel]').forEach(l => l.classList.remove('active'));
+  document.getElementById(`panel-${name}`).classList.add('active');
+  if (btn) {
+    btn.classList.add('active');
+  } else {
+    const sideBtn = document.querySelector(`.sidebar-link[data-panel="${name}"]`);
+    if (sideBtn) sideBtn.classList.add('active');
+  }
+  localStorage.setItem(PLAYER_PANEL_KEY, name);
+  if (name === 'assignments' && !assignmentsLoaded) loadAssignments();
+  if (name === 'progress' && !progressLoaded) loadProgress();
+  if (name === 'playbook' && !pbPlayerLoaded) loadPlayerPlaybook();
+  if (name === 'playbook' && markRead) Notifications.markReadType('playbook').then(() => updateNotifBadges({ playbook: 0 })).catch(() => {});
+  if (name === 'profile' && !profileTabLoaded) loadProfileTab();
+  if (name === 'installs' && !installsPlayerLoaded) loadPlayerInstalls();
+  if (name === 'installs' && markRead) Notifications.markReadType('install').then(() => updateNotifBadges({ install: 0 })).catch(() => {});
+  if (name === 'scouting' && !scoutingPlayerLoaded) loadPlayerScouting();
+  if (name === 'scouting' && markRead) Notifications.markReadType('scouting').then(() => updateNotifBadges({ scouting: 0 })).catch(() => {});
+  // Quiz notifications clear only after completing — don't clear on panel open
+}
+
+// ── Boot ──────────────────────────────────────────────────────────
+loadFeed();
+// Restore last active panel (URL param takes priority)
+const urlPlayerPanel = new URLSearchParams(location.search).get('panel');
+const savedPlayerPanel = urlPlayerPanel || localStorage.getItem(PLAYER_PANEL_KEY) || 'feed';
+if (savedPlayerPanel !== 'feed') showPanel(savedPlayerPanel, null, false);
+
+// Intercept top-nav panel links so they switch panels without a full page reload
+document.getElementById('nav').addEventListener('click', e => {
+  const a = e.target.closest('a[href*="?panel="]');
+  if (!a) return;
+  const targetUrl = new URL(a.href, location.origin);
+  if (targetUrl.pathname !== location.pathname) return;
+  e.preventDefault();
+  const panel = targetUrl.searchParams.get('panel');
+  if (panel) showPanel(panel);
+});
+</script>
+</body>
+</html>

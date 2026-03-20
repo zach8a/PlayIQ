@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leaderboard — PlayIQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { corePlugins: { preflight: false } }</script>
+</head>
+<body class="bg-gray-50 antialiased">
+<nav id="nav"></nav>
+
+<div class="page-container">
+  <div class="page-header">
+    <h1>🏆 Leaderboard</h1>
+    <p>Player rankings sorted by average quiz score.</p>
+  </div>
+
+  <div style="display:flex;gap:16px;align-items:center;margin-bottom:24px;flex-wrap:wrap;">
+    <div class="tabs" id="category-tabs">
+      <button class="tab active" data-cat="all">All</button>
+      <button class="tab" data-cat="general">General</button>
+      <button class="tab" data-cat="offense">Offense</button>
+      <button class="tab" data-cat="defense">Defense</button>
+    </div>
+    <div style="margin-left:auto;">
+      <button class="btn btn-secondary btn-sm" onclick="loadLeaderboard()">↻ Refresh</button>
+    </div>
+  </div>
+
+  <!-- Top 3 podium -->
+  <div id="podium" style="display:flex;gap:16px;justify-content:center;margin-bottom:32px;flex-wrap:wrap;"></div>
+
+  <div class="table-wrap">
+    <table id="leaderboard-table">
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Player</th>
+          <th>Quizzes</th>
+          <th>Avg Score</th>
+          <th>Best Score</th>
+          <th>Performance</th>
+          <th>Last Active</th>
+        </tr>
+      </thead>
+      <tbody id="leaderboard-body">
+        <tr><td colspan="7"><div class="loading"><div class="spinner"></div> Loading...</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+  if (!requireAuth()) throw new Error('Not authenticated');
+  setupNav();
+  const currentUser = getUser();
+
+  document.getElementById('category-tabs').addEventListener('click', (e) => {
+    if (!e.target.classList.contains('tab')) return;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    e.target.classList.add('active');
+    loadLeaderboard(e.target.dataset.cat);
+  });
+
+  async function loadLeaderboard(category = 'all') {
+    const body = document.getElementById('leaderboard-body');
+    body.innerHTML = '<tr><td colspan="7"><div class="loading"><div class="spinner"></div> Loading...</div></td></tr>';
+
+    try {
+      const data = await Leaderboard.get(category);
+
+      // Podium (top 3)
+      renderPodium(data.slice(0, 3));
+
+      if (data.length === 0) {
+        body.innerHTML = '<tr><td colspan="7"><div class="empty-state">No data yet</div></td></tr>';
+        return;
+      }
+
+      body.innerHTML = data.map(player => {
+        const rankClass = player.rank === 1 ? 'rank-1' : player.rank === 2 ? 'rank-2' : player.rank === 3 ? 'rank-3' : '';
+        const isMe = player.username === currentUser.username;
+        const badgeHtml = player.rank <= 3 ?
+          `<span class="rank-badge ${player.rank === 1 ? 'gold' : player.rank === 2 ? 'silver' : 'bronze'}">${player.rank}</span>` :
+          `<span style="font-weight:700;color:var(--text-muted);padding:0 8px;">${player.rank}</span>`;
+
+        return `<tr class="${rankClass}" style="${isMe ? 'background:rgba(76,201,240,0.05);' : ''}">
+          <td>${badgeHtml}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:32px;height:32px;border-radius:50%;background:${isMe ? 'var(--accent-blue)' : 'var(--bg-secondary)'};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:1px solid var(--border);">
+                ${player.username[0].toUpperCase()}
+              </div>
+              <div>
+                <div style="font-weight:600;">${player.username}${isMe ? ' <span style="font-size:11px;color:var(--accent-blue);">(you)</span>' : ''}</div>
+                <div style="font-size:11px;color:var(--text-muted);">${player.total_quizzes} quiz${player.total_quizzes !== 1 ? 'zes' : ''}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-size:14px;">${player.total_quizzes}</td>
+          <td style="font-size:16px;font-weight:700;">${formatScore(player.avg_score)}</td>
+          <td style="font-size:14px;">${Math.round(player.best_score)}%</td>
+          <td class="score-bar-cell">
+            <div class="score-bar-bg">
+              <div class="score-bar-fill" style="width:${player.avg_score}%"></div>
+            </div>
+          </td>
+          <td style="font-size:13px;color:var(--text-muted);">${player.last_quiz ? formatDate(player.last_quiz) : '—'}</td>
+        </tr>`;
+      }).join('');
+
+    } catch (err) {
+      body.innerHTML = `<tr><td colspan="7"><div class="alert alert-error">Error: ${err.message}</div></td></tr>`;
+    }
+  }
+
+  function renderPodium(top3) {
+    const podium = document.getElementById('podium');
+    if (!top3 || top3.length === 0) { podium.innerHTML = ''; return; }
+
+    const medals = ['🥇', '🥈', '🥉'];
+    const colors = ['var(--accent-gold)', '#c0c0c0', '#cd7f32'];
+    const sizes = ['90px', '70px', '70px'];
+    const order = [1, 0, 2]; // Silver, Gold, Bronze visual order
+
+    podium.innerHTML = order.filter(i => top3[i]).map(i => {
+      const p = top3[i];
+      return `<div style="text-align:center;padding:20px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);min-width:140px;${i === 0 ? 'border-color:rgba(255,215,0,0.3);' : ''}">
+        <div style="font-size:${sizes[i]};line-height:1;margin-bottom:8px;">${medals[i]}</div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:4px;">${p.username}</div>
+        <div style="font-size:24px;font-weight:900;color:${colors[i]};">${Math.round(p.avg_score)}%</div>
+        <div style="font-size:11px;color:var(--text-muted);">avg score</div>
+      </div>`;
+    }).join('');
+  }
+
+  loadLeaderboard();
+</script>
+</body>
+</html>

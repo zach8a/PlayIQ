@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PlayIQ</title>
+  <script src="/js/api.js"></script>
+  <script>
+    const u = getUser();
+    if (!u) window.location.href = '/index.html';
+    else if (u.role === 'coach') window.location.href = '/coach-dashboard.html';
+    else window.location.href = '/player-dashboard.html';
+  </script>
+</head>
+<body></body>
+</html>

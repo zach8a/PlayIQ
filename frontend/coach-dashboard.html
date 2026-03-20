@@ -1,0 +1,2677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coach Dashboard — PlayIQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { corePlugins: { preflight: false } }</script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+</head>
+<body class="bg-gray-50 antialiased">
+<nav id="nav" class="shadow-sm"></nav>
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar shadow-sm">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Coach Tools</div>
+      <button class="sidebar-link" data-panel="overview" onclick="showPanel('overview',this)">
+        <i class="fa-solid fa-chart-line sidebar-icon"></i> Overview
+      </button>
+      <button class="sidebar-link" data-panel="posts" onclick="showPanel('posts',this)">
+        <i class="fa-solid fa-bullhorn sidebar-icon"></i> Posts
+      </button>
+      <button class="sidebar-link" data-panel="assigned-quizzes" onclick="showPanel('assigned-quizzes',this)">
+        <i class="fa-solid fa-clipboard-list sidebar-icon"></i> Assigned Quizzes
+        <span id="badge-ungraded" class="notif-badge"></span>
+      </button>
+      <button class="sidebar-link" data-panel="player-progress" onclick="showPanel('player-progress',this)">
+        <i class="fa-solid fa-users sidebar-icon"></i> Player Progress
+      </button>
+    </div>
+  </aside>
+
+  <main class="main-content bg-gray-50">
+
+    <!-- HOME FEED PANEL -->
+    <div id="panel-feed" class="panel-section active">
+      <div class="feed-layout">
+        <div>
+          <div class="page-header">
+            <h1 id="coach-greeting">Coach Dashboard</h1>
+            <p>Recent announcements, install items, and team activity.</p>
+          </div>
+          <div id="coach-feed-posts">
+            <div class="loading"><div class="spinner"></div> Loading feed...</div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <h3 class="section-title">Quick Stats</h3>
+            <div id="coach-feed-stats"><div class="loading"><div class="spinner"></div></div></div>
+          </div>
+          <div class="card">
+            <h3 class="section-title">Recent Install</h3>
+            <div id="coach-feed-install"><div class="loading"><div class="spinner"></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OVERVIEW PANEL -->
+    <div id="panel-overview" class="panel-section">
+      <div class="page-header">
+        <h1>Overview</h1>
+        <p>Manage your team, create content, and track player progress.</p>
+      </div>
+
+      <div class="stats-row" id="overview-stats">
+        <div class="loading" style="grid-column:1/-1"><div class="spinner"></div></div>
+      </div>
+
+      <div>
+        <h2 class="section-title">Top Players</h2>
+        <div class="card" id="overview-top-players"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+    <!-- POSTS PANEL -->
+    <div id="panel-posts" class="panel-section">
+      <div class="page-header">
+        <h1>Posts</h1>
+        <p>Create announcements and updates for your players.</p>
+      </div>
+
+      <div class="card" style="margin-bottom:24px;max-width:700px;">
+        <h3 style="font-size:16px;font-weight:700;margin-bottom:18px;">New Post</h3>
+        <div id="post-alert"></div>
+        <div class="form-group">
+          <label class="form-label">Title</label>
+          <input type="text" id="post-title" class="form-input" placeholder="e.g. Week 5 Game Plan — Must Read">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Content</label>
+          <textarea id="post-content" class="form-input" rows="6" placeholder="Write your announcement here..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Attachment (optional — image, PDF, video, doc)</label>
+          <input type="file" id="post-file" accept="image/*,.pdf,.doc,.docx,.mp4,.mov,.webm" style="display:none;" onchange="onPostFileSelected(this)">
+          <div class="post-attach-input" onclick="document.getElementById('post-file').click()">
+            <span>📎</span> Click to attach a file
+          </div>
+          <div id="post-file-info" style="display:none;" class="post-attach-info">
+            <span id="post-file-icon" style="font-size:18px;"></span>
+            <span id="post-file-name" style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+            <button onclick="clearPostFile()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:16px;padding:0 4px;">✕</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Audience</label>
+          <select id="post-audience" class="form-input form-select" onchange="onPostAudienceChange(this.value)">
+            <option value="all">All Players</option>
+            <option value="position">By Position...</option>
+            <option value="specific">Specific Players...</option>
+          </select>
+          <div id="post-audience-players" style="display:none;margin-top:8px;">
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;" id="post-audience-hint">Select players:</div>
+            <div class="player-select-wrap" id="post-player-list">
+              <div class="loading" style="padding:12px;"><div class="spinner"></div></div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;">
+            <input type="checkbox" id="post-pinned" style="accent-color:var(--accent-gold);width:16px;height:16px;">
+            <span>📌 Pin this post</span>
+          </label>
+          <button class="btn btn-primary" onclick="createPost()" style="margin-left:auto;" id="btn-create-post">Publish Post</button>
+        </div>
+      </div>
+
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:14px;">Your Posts</h3>
+      <div id="posts-list"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- QUIZ BUILDER PANEL -->
+    <div id="panel-quiz-builder" class="panel-section">
+      <div class="page-header">
+        <h1>Quiz Builder</h1>
+        <p>Create quizzes and assign them to your players.</p>
+      </div>
+
+      <div class="quiz-builder">
+        <div class="card" style="margin-bottom:24px;">
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:18px;">Quiz Details</h3>
+          <div id="builder-alert"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div class="form-group" style="grid-column:1/-1;">
+              <label class="form-label">Quiz Title</label>
+              <input type="text" id="qb-title" class="form-input" placeholder="e.g. Offensive Schemes — Week 5">
+            </div>
+            <div class="form-group" style="grid-column:1/-1;">
+              <label class="form-label">Description (optional)</label>
+              <input type="text" id="qb-desc" class="form-input" placeholder="Brief description for players">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Due Date (optional)</label>
+              <input type="datetime-local" id="qb-due" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Max Attempts</label>
+              <select id="qb-attempts" class="form-input form-select">
+                <option value="1">1 attempt (default)</option>
+                <option value="2">2 attempts</option>
+                <option value="3">3 attempts</option>
+                <option value="5">5 attempts</option>
+                <option value="0">Unlimited</option>
+              </select>
+            </div>
+            <div class="form-group" style="grid-column:1/-1;">
+              <label class="form-label">Assign To</label>
+              <select id="qb-assign" class="form-input form-select" onchange="onAssignChange(this.value)">
+                <option value="all">All Players</option>
+                <option value="position">By Position...</option>
+                <option value="specific">Specific Players...</option>
+              </select>
+              <div id="qb-player-select" style="display:none;margin-top:8px;">
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">Select players to assign:</div>
+                <div class="player-select-wrap" id="qb-player-list">
+                  <div class="loading" style="padding:12px;"><div class="spinner"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h3 style="font-size:15px;font-weight:700;">Questions</h3>
+          <button class="btn btn-secondary btn-sm" onclick="addQuestion()">+ Add Question</button>
+        </div>
+
+        <div id="questions-list"></div>
+
+        <div style="display:flex;gap:12px;margin-top:8px;">
+          <button class="btn btn-primary" onclick="publishQuiz()" id="btn-publish-quiz">🚀 Publish Quiz</button>
+          <button class="btn btn-secondary" onclick="resetBuilder()">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ASSIGNED QUIZZES PANEL -->
+    <div id="panel-assigned-quizzes" class="panel-section">
+      <div class="page-header">
+        <h1>Assigned Quizzes</h1>
+        <p>Quizzes you've created and their completion rates.</p>
+      </div>
+
+      <div id="coach-quizzes-list"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- PLAYBOOK PANEL -->
+    <div id="panel-playbook" class="panel-section">
+      <div class="page-header">
+        <h1>Playbooks</h1>
+        <p>Upload and organize playbooks and install materials by category for your players.</p>
+      </div>
+
+      <!-- Upload Form -->
+      <div class="card" style="margin-bottom:28px;max-width:700px;" id="pb-upload-card">
+        <h3 style="font-size:16px;font-weight:700;margin-bottom:18px;">Add Playbook Entry</h3>
+        <div id="pb-alert"></div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group" style="grid-column:1/-1;">
+            <label class="form-label">Title *</label>
+            <input type="text" id="pb-title" class="form-input" placeholder="e.g. Week 5 Run Game Install">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select id="pb-category-select" class="form-input form-select" onchange="pbCategoryChange(this)">
+              <option value="Run Plays">Run Plays</option>
+              <option value="Pass Plays">Pass Plays</option>
+              <option value="7-on-7 Plays">7-on-7 Plays</option>
+              <option value="Game Plans">Game Plans</option>
+              <option value="__custom__">Custom…</option>
+            </select>
+            <input type="text" id="pb-category-custom" class="form-input" placeholder="Enter custom category" style="display:none;margin-top:6px;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Week / Label</label>
+            <input type="text" id="pb-week" class="form-input" placeholder="e.g. Week 5, Spring Ball">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Options</label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;padding-top:10px;">
+              <input type="checkbox" id="pb-pinned" style="accent-color:var(--accent-gold);width:16px;height:16px;">
+              <span>📌 Pin to top</span>
+            </label>
+          </div>
+          <div class="form-group" style="grid-column:1/-1;">
+            <label class="form-label">Notes / Description</label>
+            <textarea id="pb-desc" class="form-input" rows="3" placeholder="Add coaching notes, key points, or context..."></textarea>
+          </div>
+        </div>
+
+        <!-- Drop Zone -->
+        <div class="form-group">
+          <label class="form-label">File (optional — images, PDF, video, Word, PowerPoint)</label>
+          <div class="upload-zone" id="pb-dropzone">
+            <input type="file" id="pb-file" accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.mp4,.mov,.webm,.txt" onchange="onFileSelected(this)">
+            <div class="upload-icon">📎</div>
+            <div class="upload-label">Click to browse or drag & drop</div>
+            <div class="upload-hint">Images · PDF · Word · PowerPoint · Video · Up to 100MB</div>
+          </div>
+          <div id="pb-file-info" style="display:none;" class="selected-file-info">
+            <span id="pb-file-icon" style="font-size:20px;"></span>
+            <span class="sf-name" id="pb-file-name"></span>
+            <span class="sf-size" id="pb-file-size"></span>
+            <button class="selected-file-clear" onclick="clearFile()" title="Remove file">✕</button>
+          </div>
+          <div class="upload-progress" id="pb-progress">
+            <div class="upload-progress-bar" id="pb-progress-bar"></div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <button class="btn btn-secondary" onclick="resetPbForm()">Clear</button>
+          <button class="btn btn-primary" onclick="uploadPlaybookEntry()" id="btn-pb-upload">📤 Post to Playbooks</button>
+        </div>
+      </div>
+
+      <!-- Search + Filter bar -->
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+        <div class="pb-search-bar">
+          <i class="fa-solid fa-magnifying-glass pb-search-icon"></i>
+          <input type="text" id="pb-search" placeholder="Search playbooks..." oninput="renderPlaybook()">
+        </div>
+        <div class="playbook-filters" id="pb-filters" style="margin-bottom:0;flex-wrap:wrap;gap:6px;">
+          <div class="filter-chip active" data-filter="all" data-filter-type="cat" onclick="filterPlaybook('all','cat',this)">All</div>
+          <div class="filter-chip" data-filter="pinned" data-filter-type="cat" onclick="filterPlaybook('pinned','cat',this)">📌 Pinned</div>
+          <div class="filter-chip" data-filter="Run Plays" data-filter-type="cat" onclick="filterPlaybook('Run Plays','cat',this)">🏃 Run Plays</div>
+          <div class="filter-chip" data-filter="Pass Plays" data-filter-type="cat" onclick="filterPlaybook('Pass Plays','cat',this)">🎯 Pass Plays</div>
+          <div class="filter-chip" data-filter="7-on-7 Plays" data-filter-type="cat" onclick="filterPlaybook('7-on-7 Plays','cat',this)">7v7 Plays</div>
+          <div class="filter-chip" data-filter="Game Plans" data-filter-type="cat" onclick="filterPlaybook('Game Plans','cat',this)">📋 Game Plans</div>
+          <span style="margin-left:auto;font-size:13px;color:var(--text-muted);" id="pb-count"></span>
+        </div>
+      </div>
+
+      <div id="pb-entries-list"></div>
+    </div>
+
+<!-- INSTALLS PANEL -->
+<div id="panel-installs" class="panel-section">
+  <div class="page-header">
+    <h1>Installs</h1>
+    <p>Weekly and game-specific install materials for your team.</p>
+  </div>
+
+  <!-- Upload Form -->
+  <div class="card" style="margin-bottom:28px;max-width:700px;" id="inst-upload-card">
+    <h3 style="font-size:16px;font-weight:700;margin-bottom:18px;">Add Install Material</h3>
+    <div id="inst-alert"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div class="form-group" style="grid-column:1/-1;">
+        <label class="form-label">Title *</label>
+        <input type="text" id="inst-title" class="form-input" placeholder="e.g. Week 5 Install — Spread Offense">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Week / Label</label>
+        <input type="text" id="inst-week" class="form-input" placeholder="e.g. Week 5, Spring Ball">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Options</label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;padding-top:10px;">
+          <input type="checkbox" id="inst-pinned" style="accent-color:var(--accent-gold);width:16px;height:16px;">
+          <span>📌 Pin to top</span>
+        </label>
+      </div>
+      <div class="form-group" style="grid-column:1/-1;">
+        <label class="form-label">Notes / Description</label>
+        <textarea id="inst-desc" class="form-input" rows="3" placeholder="Add coaching notes, key points, or context..."></textarea>
+      </div>
+    </div>
+    <!-- Drop Zone -->
+    <div class="form-group">
+      <label class="form-label">File (optional — images, PDF, video, Word, PowerPoint)</label>
+      <div class="upload-zone" id="inst-dropzone">
+        <input type="file" id="inst-file" accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.mp4,.mov,.webm,.txt" onchange="onInstFileSelected(this)">
+        <div class="upload-icon">📎</div>
+        <div class="upload-label">Click to browse or drag & drop</div>
+        <div class="upload-hint">Images · PDF · Word · PowerPoint · Video · Up to 100MB</div>
+      </div>
+      <div id="inst-file-info" style="display:none;" class="selected-file-info">
+        <span id="inst-file-icon" style="font-size:20px;"></span>
+        <span class="sf-name" id="inst-file-name"></span>
+        <span class="sf-size" id="inst-file-size"></span>
+        <button class="selected-file-clear" onclick="clearInstFile()" title="Remove file">✕</button>
+      </div>
+      <div class="upload-progress" id="inst-progress">
+        <div class="upload-progress-bar" id="inst-progress-bar"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-secondary" onclick="resetInstForm()">Clear</button>
+      <button class="btn btn-primary" onclick="uploadInstallEntry()" id="btn-inst-upload">📤 Post to Installs</button>
+    </div>
+  </div>
+
+  <!-- Search + Filter bar -->
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+    <div class="pb-search-bar">
+      <i class="fa-solid fa-magnifying-glass pb-search-icon"></i>
+      <input type="text" id="inst-search" placeholder="Search installs..." oninput="renderInstalls()">
+    </div>
+    <div class="playbook-filters" id="inst-filters" style="margin-bottom:0;flex-wrap:wrap;gap:6px;">
+      <div class="filter-chip active" data-filter="all" onclick="filterInstalls('all',this)">All</div>
+      <div class="filter-chip" data-filter="pinned" onclick="filterInstalls('pinned',this)">📌 Pinned</div>
+      <span style="margin-left:auto;font-size:13px;color:var(--text-muted);" id="inst-count"></span>
+    </div>
+  </div>
+
+  <div id="inst-entries-list"></div>
+</div>
+
+    <!-- PLAYER PROGRESS PANEL -->
+    <div id="panel-player-progress" class="panel-section">
+      <div class="page-header">
+        <h1>Player Progress</h1>
+        <p>Rankings and performance across all players.</p>
+      </div>
+      <div id="player-progress-content"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- SCOUTING REPORTS PANEL -->
+    <div id="panel-scouting" class="panel-section">
+      <div class="page-header">
+        <h1>Scouting Reports</h1>
+        <p>Evaluate players with structured scouting notes.</p>
+      </div>
+
+      <!-- New Report Form -->
+      <div class="card" style="margin-bottom:24px;">
+        <h3 class="section-title" style="margin-bottom:16px;">New Report</h3>
+        <div style="margin-bottom:12px;">
+          <label class="form-label">Report Title</label>
+          <input id="sc-title" class="form-input" placeholder="e.g. Week 5 — Game vs Jefferson">
+        </div>
+        <div style="margin-bottom:16px;">
+          <label class="form-label">Template</label>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-secondary btn-sm sc-tmpl-btn active" data-tmpl="basic" onclick="scSelectTemplate('basic',this)"><i class="fa-solid fa-layer-group"></i> Basic</button>
+            <button class="btn btn-secondary btn-sm sc-tmpl-btn" data-tmpl="custom" onclick="scSelectTemplate('custom',this)"><i class="fa-solid fa-pen"></i> Custom</button>
+          </div>
+        </div>
+        <div id="sc-form-fields"></div>
+        <div id="sc-form-alert" style="margin-bottom:8px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+          <button class="btn btn-secondary" onclick="scResetForm()">Clear</button>
+          <button class="btn btn-primary" id="btn-sc-save" onclick="scSaveReport()"><i class="fa-solid fa-floppy-disk"></i> Save Report</button>
+        </div>
+      </div>
+
+      <!-- Reports List -->
+      <h3 class="section-title" style="margin-bottom:14px;">Saved Reports</h3>
+      <div id="scouting-list"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Scouting Report View Modal -->
+<div id="scouting-modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closeScoutingModal()">
+  <div class="modal-box" style="max-width:680px;width:96vw;">
+    <div class="modal-header">
+      <div style="flex:1;min-width:0;">
+        <h3 id="sm-title" style="margin:0;"></h3>
+        <div id="sm-meta" style="font-size:12px;color:var(--text-muted);margin-top:2px;"></div>
+      </div>
+      <button class="modal-close" onclick="closeScoutingModal()">✕</button>
+    </div>
+    <div class="modal-body" id="sm-body"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;padding:14px 20px 18px;border-top:1px solid var(--border);">
+      <button class="btn btn-secondary btn-sm" id="sm-delete-btn" onclick="scDeleteFromModal()"><i class="fa-solid fa-trash"></i> Delete</button>
+      <button class="btn btn-secondary btn-sm" onclick="closeScoutingModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Player Profile Modal -->
+<div id="player-profile-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="max-width:680px;">
+    <div class="modal-header">
+      <h3 id="profile-modal-title">Player Profile</h3>
+      <button class="modal-close" onclick="closeProfileModal()">✕</button>
+    </div>
+    <div class="modal-body" id="profile-modal-body"></div>
+  </div>
+</div>
+
+<!-- Grade Drawings Modal -->
+<div id="draw-grade-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="max-width:900px;width:96vw;">
+    <div class="modal-header">
+      <h3 id="draw-grade-title">Grade Drawings</h3>
+      <button class="modal-close" onclick="closeDrawGradeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="draw-grade-body"></div>
+  </div>
+</div>
+
+<!-- Quiz Progress Modal -->
+<div id="progress-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="max-width:640px;">
+    <div class="modal-header">
+      <h3 id="progress-modal-title">Quiz Progress</h3>
+      <button class="modal-close" onclick="closeProgressModal()">✕</button>
+    </div>
+    <div class="modal-body" id="progress-modal-body"></div>
+  </div>
+</div>
+
+<!-- Submissions Modal -->
+<div id="submissions-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="max-width:700px;">
+    <div class="modal-header">
+      <h3>All Submissions</h3>
+      <button class="modal-close" onclick="document.getElementById('submissions-modal').style.display='none';document.body.style.overflow=''">✕</button>
+    </div>
+    <div class="modal-body" id="submissions-modal-body"></div>
+  </div>
+</div>
+
+<!-- Needs Help Modal -->
+<div id="needs-help-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="max-width:560px;">
+    <div class="modal-header">
+      <h3>Players Needing Attention</h3>
+      <button class="modal-close" onclick="document.getElementById('needs-help-modal').style.display='none';document.body.style.overflow=''">✕</button>
+    </div>
+    <div class="modal-body" id="needs-help-modal-body"></div>
+  </div>
+</div>
+
+<!-- Understanding Modal -->
+<div id="understanding-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="max-width:680px;">
+    <div class="modal-header">
+      <h3>Team Understanding Breakdown</h3>
+      <button class="modal-close" onclick="document.getElementById('understanding-modal').style.display='none';document.body.style.overflow=''">✕</button>
+    </div>
+    <div class="modal-body" id="understanding-modal-body"></div>
+  </div>
+</div>
+
+<!-- Post View Modal (coach) -->
+<div id="post-view-modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closePostModal()">
+  <div class="modal-box" style="max-width:640px;width:96vw;">
+    <div class="modal-header">
+      <h3 id="pvm-title" style="flex:1;margin-right:12px;"></h3>
+      <button class="modal-close" onclick="closePostModal()">✕</button>
+    </div>
+    <div class="modal-body" id="pvm-body"></div>
+    <div class="modal-footer" style="display:flex;gap:10px;justify-content:flex-end;padding:16px 20px 20px;border-top:1px solid var(--border);">
+      <button class="btn btn-secondary btn-sm" id="pvm-pin-btn" onclick="pvmTogglePin()"></button>
+      <button class="btn btn-secondary btn-sm" onclick="pvmStartEdit()"><i class="fa-solid fa-pen"></i> Edit</button>
+      <button class="btn btn-secondary btn-sm" onclick="closePostModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+if (!requireAuth()) throw '';
+const user = getUser();
+if (user.role !== 'coach') { window.location.href = '/player-dashboard.html'; throw ''; }
+setupNav('coach-dashboard.html');
+document.getElementById('coach-greeting').textContent = `Welcome, Coach ${user.username}! 🏈`;
+
+// ── Panel switching ───────────────────────────────────────────────
+const panelLoaded = {};
+const COACH_PANEL_KEY = 'playiq_panel_coach';
+
+function showPanel(name, btn) {
+  document.querySelectorAll('.panel-section').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-link[data-panel]').forEach(l => l.classList.remove('active'));
+  document.getElementById(`panel-${name}`).classList.add('active');
+  if (btn) {
+    btn.classList.add('active');
+  } else {
+    const sideBtn = document.querySelector(`.sidebar-link[data-panel="${name}"]`);
+    if (sideBtn) sideBtn.classList.add('active');
+  }
+  localStorage.setItem(COACH_PANEL_KEY, name);
+  if (!panelLoaded[name]) { loadPanel(name); panelLoaded[name] = true; }
+}
+
+async function loadPanel(name) {
+  if (name === 'feed') loadCoachFeed();
+  else if (name === 'overview') loadOverview();
+  else if (name === 'posts') loadPosts();
+  else if (name === 'quiz-builder') initQuizBuilder();
+  else if (name === 'assigned-quizzes') loadCoachQuizzes();
+  else if (name === 'player-progress') loadPlayerProgress();
+  else if (name === 'playbook') loadPlaybook();
+  else if (name === 'installs') loadInstalls();
+  else if (name === 'scouting') loadScouting();
+}
+
+// ── Coach Home Feed ───────────────────────────────────────────────
+async function loadCoachFeed() {
+  try {
+    const [posts, pbEntries, leaderData, ungradedMap] = await Promise.all([
+      Posts.getAll(),
+      Playbook.getAll(),
+      Leaderboard.getCoachData().catch(() => ({ players: [] })),
+      Assignments.getUngradedCount().catch(() => ({})),
+    ]);
+
+    // Update ungraded badge
+    const totalUngraded = Object.values(ungradedMap || {}).reduce((s,n) => s+n, 0);
+    updateUngradedBadge(totalUngraded);
+
+    // Quick stats
+    const players = leaderData.players || [];
+    const active = players.filter(p => p.total_quizzes > 0);
+    const avg = active.length ? Math.round(active.reduce((s,p) => s + p.avg_score, 0) / active.length) : 0;
+    document.getElementById('coach-feed-stats').innerHTML = `
+      <div class="mini-stats">
+        <div class="mini-stat"><div class="val" style="color:var(--accent-blue)">${players.length}</div><div class="lbl">Players</div></div>
+        <div class="mini-stat"><div class="val" style="color:var(--accent-green)">${avg}%</div><div class="lbl">Team Avg</div></div>
+        <div class="mini-stat"><div class="val" style="color:var(--accent)">${totalUngraded}</div><div class="lbl">Ungraded</div></div>
+      </div>
+      ${totalUngraded > 0 ? `<a class="btn btn-secondary btn-sm" style="width:100%;justify-content:center;margin-top:8px;" onclick="showPanel('assigned-quizzes')">Grade Submissions</a>` : ''}
+    `;
+
+    // Recent install items (top 4)
+    const recentPb = pbEntries.slice(0, 4);
+    document.getElementById('coach-feed-install').innerHTML = recentPb.length
+      ? recentPb.map(e => `
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span style="font-size:18px;">${e.file_category === 'image' ? '🖼️' : e.file_category === 'pdf' ? '📄' : e.file_category === 'video' ? '🎬' : e.file_category === 'doc' ? '📎' : '📢'}</span>
+          <div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${e.title}</div>
+          <div style="font-size:11px;color:var(--text-muted);">${e.week_label || formatDate(e.created_at)}</div></div>
+        </div>`).join('')
+      : '<p style="color:var(--text-muted);font-size:13px;">No install entries yet.</p>';
+
+    // Recent posts feed
+    const feedEl = document.getElementById('coach-feed-posts');
+    if (!posts.length) {
+      feedEl.innerHTML = '<div class="empty-state"><div class="empty-icon">📢</div><p>No posts yet.</p></div>';
+      return;
+    }
+    // Merge into shared posts map so openPostModalById works from home feed too
+    posts.forEach(p => { _coachPostsMap[p.id] = p; });
+    feedEl.innerHTML = posts.slice(0, 10).map(p => {
+      const attachHtml = buildCoachFeedAttachment(p);
+      return `
+      <div class="post-card ${p.pinned ? 'pinned' : ''}" style="cursor:pointer;" onclick="openPostModalById(${p.id})">
+        <div class="post-header">
+          <div class="post-avatar" style="background:var(--accent-purple,#6d2b8c)">${p.coach_name[0].toUpperCase()}</div>
+          <div class="post-meta">
+            <div class="post-coach">${p.coach_name} <span class="badge badge-coach">Coach</span></div>
+            <div class="post-time">${formatDateTime(p.created_at)}${p.pinned ? ' · 📌 Pinned' : ''}</div>
+            <div style="margin-top:4px;">${buildAudienceLabel(p)}</div>
+          </div>
+        </div>
+        <div class="post-title">${p.title}</div>
+        <div class="post-body ${isLongContent(p.content) ? 'collapsed' : ''}" id="cfd-${p.id}">${p.content}</div>
+        ${isLongContent(p.content) ? `<button class="post-read-more" onclick="event.stopPropagation();toggleFeedPost(${p.id},this)">Read more</button>` : ''}
+        <div onclick="event.stopPropagation()">${attachHtml}</div>
+      </div>`;
+    }).join('');
+  } catch (err) {
+    document.getElementById('coach-feed-posts').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function buildAudienceLabel(p) {
+  if (!p.audience_type || p.audience_type === 'all') {
+    return '<span class="badge badge-info" style="font-size:11px;">Targeted to: All Players</span>';
+  }
+  if (p.audience_type === 'position') {
+    let positions = [];
+    try { positions = JSON.parse(p.audience_positions || '[]'); } catch(e) {}
+    const label = positions.length ? positions.join(', ') + ' Group' : 'Position Group';
+    return `<span class="badge badge-info" style="font-size:11px;">Targeted to: ${label}</span>`;
+  }
+  if (p.audience_type === 'specific') {
+    const names = p.audience_names || 'Specific Players';
+    return `<span class="badge badge-info" style="font-size:11px;">Targeted to: ${names}</span>`;
+  }
+  return '';
+}
+
+function buildCoachFeedAttachment(p) {
+  if (!p.file_category) return '';
+  const url = Posts.fileUrl(p.id);
+  if (p.file_category === 'image') return `<div class="post-attachment"><img src="${url}" alt="${p.file_name}" style="max-height:200px;object-fit:contain;cursor:pointer;" onclick="openLightbox('${url}','${p.file_name}')"></div>`;
+  if (p.file_category === 'pdf') return `<div class="post-attachment"><embed src="${url}#toolbar=0" type="application/pdf"></div>`;
+  if (p.file_category === 'video') return `<div class="post-attachment"><video controls preload="metadata"><source src="${url}" type="${p.file_type}"></video></div>`;
+  return `<div class="post-attachment"><div class="attach-doc"><span style="font-size:24px;">📎</span><div><div style="font-weight:600;font-size:13px;">${p.file_name}</div></div></div></div>`;
+}
+
+function toggleFeedPost(id, btn) {
+  const body = document.getElementById(`cfd-${id}`);
+  const collapsed = body.classList.toggle('collapsed');
+  btn.textContent = collapsed ? 'Read more' : 'Show less';
+}
+
+function updateUngradedBadge(count) {
+  const badge = document.getElementById('badge-ungraded');
+  if (!badge) return;
+  badge.textContent = count;
+  badge.classList.toggle('visible', count > 0);
+}
+
+// ── Overview ──────────────────────────────────────────────────────
+async function loadOverview() {
+  panelLoaded['overview'] = true;
+  try {
+    const [leaderData, subs] = await Promise.all([Leaderboard.getCoachData(), Assignments.getSubmissions()]);
+    const { players } = leaderData;
+    const active = players.filter(p => p.total_quizzes > 0);
+    const avg = active.length ? active.reduce((s,p) => s + p.avg_score, 0) / active.length : 0;
+
+    const needHelpCount = players.filter(p=>p.avg_score>0&&p.avg_score<70).length;
+    document.getElementById('overview-stats').innerHTML = `
+      <div class="stat-box"><div class="stat-value" style="color:var(--accent-blue)">${players.length}</div><div class="stat-label">Total Players</div></div>
+      <div class="stat-box"><div class="stat-value" style="color:var(--accent-green)">${Math.round(avg)}%</div><div class="stat-label">Team Avg</div></div>
+      <div class="stat-box clickable" onclick="openSubmissionsModal()" title="View all submissions">
+        <div class="stat-value" style="color:var(--accent-gold)">${subs.length}</div>
+        <div class="stat-label">Submissions ↗</div>
+      </div>
+      <div class="stat-box clickable" onclick="openNeedsHelpModal()" title="View players who need help">
+        <div class="stat-value" style="color:var(--accent)">${needHelpCount}</div>
+        <div class="stat-label">Need Help ↗</div>
+      </div>
+      <div class="stat-box clickable" onclick="openUnderstandingModal()" title="View understanding breakdown">
+        <div class="stat-value" style="color:var(--accent-blue)">📊</div>
+        <div class="stat-label">Understanding ↗</div>
+      </div>
+    `;
+
+    const topEl = document.getElementById('overview-top-players');
+    const top5 = players.filter(p=>p.total_quizzes>0).slice(0,5);
+    if (!top5.length) { topEl.innerHTML = '<p style="color:var(--text-muted);font-size:14px;">No quiz data yet.</p>'; }
+    else topEl.innerHTML = top5.map((p, i) => `
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);">
+        <span style="font-size:18px;">${['🥇','🥈','🥉','4️⃣','5️⃣'][i]}</span>
+        <div style="flex:1;"><div style="font-size:14px;font-weight:600;">${p.username}</div></div>
+        <div style="font-size:16px;font-weight:800;">${formatScore(p.avg_score)}</div>
+      </div>
+    `).join('');
+  } catch (err) {
+    document.getElementById('overview-stats').innerHTML = `<div class="alert alert-error" style="grid-column:1/-1">${err.message}</div>`;
+  }
+}
+
+// ── Posts ─────────────────────────────────────────────────────────
+async function loadPosts() {
+  try {
+    const posts = await Posts.getAll();
+    renderCoachPosts(posts.filter(p => p.coach_name === user.username));
+  } catch (err) {}
+}
+
+function isLongContent(text) {
+  return text && (text.length > 220 || (text.match(/\n/g) || []).length >= 3);
+}
+
+let _coachPostsMap = {};
+
+function renderCoachPosts(posts) {
+  const el = document.getElementById('posts-list');
+  if (!posts.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📢</div><p>No posts yet. Create your first announcement above.</p></div>';
+    return;
+  }
+  _coachPostsMap = Object.fromEntries(posts.map(p => [p.id, p]));
+  el.innerHTML = posts.map(p => `
+    <div class="post-card ${p.pinned ? 'pinned' : ''}" id="pcard-${p.id}" style="cursor:pointer;" onclick="openPostModalById(${p.id})">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+        <div>
+          ${p.pinned ? '<span class="badge badge-soon" style="margin-bottom:6px;display:inline-block;"><i class="fa-solid fa-thumbtack"></i> Pinned</span><br>' : ''}
+          <div class="post-title" style="margin-bottom:4px;">${p.title}</div>
+          <div style="font-size:12px;color:var(--text-muted);">${formatDateTime(p.created_at)}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-shrink:0;margin-left:12px;" onclick="event.stopPropagation()">
+          <button class="btn btn-secondary btn-sm" id="pin-btn-${p.id}" onclick="togglePin(${p.id},this)">${p.pinned ? '<i class="fa-solid fa-thumbtack"></i> Unpin' : '<i class="fa-solid fa-thumbtack"></i> Pin'}</button>
+          <button class="btn btn-secondary btn-sm" onclick="deletePost(${p.id},this)" style="color:var(--accent);border-color:rgba(230,57,70,0.3);">Delete</button>
+        </div>
+      </div>
+      <div class="post-body ${isLongContent(p.content) ? 'collapsed' : ''}" id="cpb-${p.id}">${p.content}</div>
+      ${isLongContent(p.content) ? `<button class="post-read-more" onclick="event.stopPropagation();togglePost(${p.id},this)">Read more</button>` : ''}
+    </div>
+  `).join('');
+}
+
+function togglePost(id, btn) {
+  const body = document.getElementById(`cpb-${id}`);
+  const collapsed = body.classList.toggle('collapsed');
+  btn.textContent = collapsed ? 'Read more' : 'Show less';
+}
+
+// ── Post file attachment helpers ───────────────────────────────────
+function onPostFileSelected(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const iconMap = { 'image': '🖼️', 'video': '🎬', 'application/pdf': '📄' };
+  const icon = file.type.startsWith('image/') ? '🖼️' : file.type.startsWith('video/') ? '🎬' : file.type === 'application/pdf' ? '📄' : '📎';
+  document.getElementById('post-file-icon').textContent = icon;
+  document.getElementById('post-file-name').textContent = file.name;
+  document.getElementById('post-file-info').style.display = 'flex';
+}
+function clearPostFile() {
+  document.getElementById('post-file').value = '';
+  document.getElementById('post-file-info').style.display = 'none';
+}
+
+const POSITIONS = ['QB','RB','WR','TE','OL','DL','LB','DB'];
+
+async function onPostAudienceChange(val) {
+  const wrap = document.getElementById('post-audience-players');
+  const hint = document.getElementById('post-audience-hint');
+  if (val === 'all') { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  const list = document.getElementById('post-player-list');
+  if (!allPlayers.length) {
+    try { allPlayers = await Assignments.getPlayers(); } catch(e) {}
+  }
+  if (val === 'position') {
+    hint.textContent = 'Select positions:';
+    list.innerHTML = `<div class="position-grid">${POSITIONS.map(pos => `
+      <label>
+        <input type="checkbox" class="post-pos-direct" value="${pos}">
+        ${pos}
+      </label>`).join('')}</div>`;
+  } else {
+    hint.textContent = 'Select players:';
+    list.innerHTML = allPlayers.map(p => `
+      <label class="player-select-item">
+        <input type="checkbox" class="post-player-check" value="${p.id}">
+        <span>${p.username}${p.position ? ` <span style="font-size:11px;color:var(--text-muted);">(${p.position})</span>` : ''}</span>
+      </label>`).join('');
+  }
+}
+
+
+function getPostAudiencePlayerIds() {
+  const val = document.getElementById('post-audience').value;
+  if (val === 'all') return { ids: [], positions: [] };
+  if (val === 'position') {
+    const checkedPositions = [...document.querySelectorAll('.post-pos-direct:checked')].map(cb => cb.value);
+    const ids = allPlayers
+      .filter(p => p.position && checkedPositions.some(pos => p.position.toUpperCase().includes(pos)))
+      .map(p => p.id);
+    return { ids, positions: checkedPositions };
+  }
+  return { ids: [...document.querySelectorAll('.post-player-check:checked')].map(cb => Number(cb.value)), positions: [] };
+}
+
+async function createPost() {
+  const title = document.getElementById('post-title').value.trim();
+  const content = document.getElementById('post-content').value.trim();
+  const pinned = document.getElementById('post-pinned').checked;
+  const audience_type = document.getElementById('post-audience').value;
+  const fileInput = document.getElementById('post-file');
+  if (!title || !content) { showAlert('post-alert', 'Title and content are required.', 'error'); return; }
+  const btn = document.getElementById('btn-create-post');
+  btnState(btn, 'loading', 'Publishing...');
+  try {
+    const fd = new FormData();
+    fd.append('title', title);
+    fd.append('content', content);
+    fd.append('pinned', pinned ? '1' : '0');
+    fd.append('audience_type', audience_type);
+    const { ids: playerIds, positions: audiencePositions } = getPostAudiencePlayerIds();
+    fd.append('player_ids', JSON.stringify(playerIds));
+    if (audiencePositions.length) fd.append('audience_positions', JSON.stringify(audiencePositions));
+    if (fileInput.files[0]) fd.append('file', fileInput.files[0]);
+    await Posts.create(fd);
+    document.getElementById('post-title').value = '';
+    document.getElementById('post-content').value = '';
+    document.getElementById('post-pinned').checked = false;
+    document.getElementById('post-audience').value = 'all';
+    document.getElementById('post-audience-players').style.display = 'none';
+    clearPostFile();
+    btnState(btn, 'success', 'Published!');
+    showAlert('post-alert', 'Post published and players notified!', 'success');
+    panelLoaded['posts'] = false; loadPosts(); panelLoaded['posts'] = true;
+    panelLoaded['feed'] = false; loadCoachFeed(); panelLoaded['feed'] = true;
+  } catch (err) {
+    btnState(btn, 'error', '✖ Error — try again');
+    showAlert('post-alert', err.message, 'error');
+  }
+}
+
+async function deletePost(id, btn) {
+  if (!confirm('Delete this post?')) return;
+  btnState(btn, 'loading', 'Deleting...');
+  try {
+    await Posts.delete(id);
+    panelLoaded['posts'] = false; loadPosts(); panelLoaded['posts'] = true;
+  } catch (err) { btnState(btn, 'error', '✖ Error'); }
+}
+
+async function togglePin(id, btn) {
+  btnState(btn, 'loading', '...');
+  try {
+    const res = await Posts.togglePin(id);
+    const card = document.getElementById(`pcard-${id}`);
+    if (card) card.classList.toggle('pinned', !!res.pinned);
+    btnState(btn, 'reset');
+    btn.innerHTML = res.pinned
+      ? '<i class="fa-solid fa-thumbtack"></i> Unpin'
+      : '<i class="fa-solid fa-thumbtack"></i> Pin';
+    // refresh to reorder pinned posts
+    panelLoaded['posts'] = false; loadPosts(); panelLoaded['posts'] = true;
+  } catch (err) { btnState(btn, 'error', '✖'); }
+}
+
+// ── Post View Modal (coach) ───────────────────────────────────────
+let _pvmPost = null; // currently viewed post object
+
+function openPostModalById(id) {
+  const p = _coachPostsMap[id];
+  if (p) openPostModal(p);
+}
+
+function openPostModal(p) {
+  _pvmPost = p;
+  document.getElementById('pvm-title').textContent = p.title;
+  _renderPvmBody(p);
+  const pinBtn = document.getElementById('pvm-pin-btn');
+  pinBtn.innerHTML = p.pinned ? '<i class="fa-solid fa-thumbtack"></i> Unpin' : '<i class="fa-solid fa-thumbtack"></i> Pin';
+  document.getElementById('post-view-modal').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function _renderPvmBody(p) {
+  const url = p.file_category ? Posts.fileUrl(p.id) : null;
+  let attachHtml = '';
+  if (p.file_category === 'image') attachHtml = `<div class="post-attachment"><img src="${url}" alt="${p.file_name}" style="max-width:100%;border-radius:12px;cursor:zoom-in;" onclick="openLightbox('${url}','${p.file_name}')"></div>`;
+  else if (p.file_category === 'pdf') attachHtml = `<div class="post-attachment"><embed src="${url}#toolbar=0" type="application/pdf" style="width:100%;height:420px;border-radius:8px;"></div>`;
+  else if (p.file_category === 'video') attachHtml = `<div class="post-attachment"><video controls preload="metadata" style="width:100%;border-radius:12px;"><source src="${url}" type="${p.file_type}"></video></div>`;
+  else if (p.file_category) attachHtml = `<div class="post-attachment"><div class="attach-doc"><span style="font-size:24px;">📎</span><div><div style="font-weight:600;font-size:13px;">${p.file_name}</div><a href="${url}" download class="btn btn-secondary btn-sm" style="margin-top:6px;">⬇ Download</a></div></div></div>`;
+  document.getElementById('pvm-body').innerHTML = `
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">${formatDateTime(p.created_at)} · ${buildAudienceLabel(p)}</div>
+    <div style="font-size:15px;line-height:1.7;white-space:pre-wrap;color:#1f2937;margin-bottom:${attachHtml ? '20px' : '0'};">${p.content}</div>
+    ${attachHtml}`;
+}
+
+function closePostModal() {
+  document.getElementById('post-view-modal').style.display = 'none';
+  document.body.style.overflow = '';
+  _pvmPost = null;
+}
+
+function showToast(message, type = 'success') {
+  const existing = document.getElementById('piq-toast');
+  if (existing) existing.remove();
+  const t = document.createElement('div');
+  t.id = 'piq-toast';
+  t.textContent = message;
+  const bg = type === 'success' ? '#22c55e' : '#ef4444';
+  t.style.cssText = `position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:${bg};color:#fff;padding:10px 20px;border-radius:999px;font-size:14px;font-weight:600;
+    box-shadow:0 4px 20px rgba(0,0,0,0.18);z-index:99999;opacity:0;
+    transition:opacity 0.2s ease,transform 0.2s ease;pointer-events:none;white-space:nowrap;`;
+  document.body.appendChild(t);
+  requestAnimationFrame(() => { t.style.opacity = '1'; t.style.transform = 'translateX(-50%) translateY(0)'; });
+  setTimeout(() => {
+    t.style.opacity = '0'; t.style.transform = 'translateX(-50%) translateY(10px)';
+    setTimeout(() => t.remove(), 250);
+  }, 2500);
+}
+
+async function pvmTogglePin() {
+  if (!_pvmPost) return;
+  const btn = document.getElementById('pvm-pin-btn');
+  btnState(btn, 'loading', '...');
+  try {
+    const res = await Posts.togglePin(_pvmPost.id);
+    _pvmPost.pinned = !!res.pinned;
+    btn.innerHTML = _pvmPost.pinned ? '<i class="fa-solid fa-thumbtack"></i> Unpin' : '<i class="fa-solid fa-thumbtack"></i> Pin';
+    btnState(btn, 'reset');
+    showToast(_pvmPost.pinned ? '📌 Post pinned' : 'Post unpinned');
+    // Refresh cards in background
+    panelLoaded['posts'] = false; loadPosts(); panelLoaded['posts'] = true;
+  } catch (err) { btnState(btn, 'error', '✖'); }
+}
+
+function pvmStartEdit() {
+  if (!_pvmPost) return;
+  const body = document.getElementById('pvm-body');
+  body.innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div>
+        <label class="form-label">Title</label>
+        <input id="pvm-edit-title" class="form-input" value="${_pvmPost.title.replace(/"/g, '&quot;')}" style="font-size:15px;">
+      </div>
+      <div>
+        <label class="form-label">Content</label>
+        <textarea id="pvm-edit-content" class="form-input" rows="7" style="font-size:14px;resize:vertical;">${_pvmPost.content}</textarea>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-secondary btn-sm" onclick="_renderPvmBody(_pvmPost);document.getElementById('pvm-title').textContent=_pvmPost.title;">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="pvm-save-btn" onclick="pvmSaveEdit()">Save Changes</button>
+      </div>
+    </div>`;
+}
+
+async function pvmSaveEdit() {
+  if (!_pvmPost) return;
+  const title = document.getElementById('pvm-edit-title').value.trim();
+  const content = document.getElementById('pvm-edit-content').value.trim();
+  if (!title || !content) return;
+  const btn = document.getElementById('pvm-save-btn');
+  btnState(btn, 'loading', 'Saving...');
+  try {
+    await Posts.update(_pvmPost.id, { title, content });
+    _pvmPost.title = title;
+    _pvmPost.content = content;
+    document.getElementById('pvm-title').textContent = title;
+    _renderPvmBody(_pvmPost);
+    // Refresh cards in background
+    panelLoaded['posts'] = false; loadPosts(); panelLoaded['posts'] = true;
+  } catch (err) {
+    btnState(btn, 'error', '✖ Error');
+  }
+}
+
+// ── Quiz Builder ──────────────────────────────────────────────────
+let questionCount = 0;
+
+let allPlayers = [];
+
+async function initQuizBuilder() {
+  const due = document.getElementById('qb-due');
+  if (due) { due.min = new Date().toISOString().slice(0,16); }
+  if (questionCount === 0) addQuestion();
+  // Pre-fetch player list for assignment
+  try {
+    allPlayers = await Assignments.getPlayers();
+  } catch(e) {}
+}
+
+async function onAssignChange(val) {
+  const wrap = document.getElementById('qb-player-select');
+  if (val !== 'specific' && val !== 'position') { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  const list = document.getElementById('qb-player-list');
+  if (!allPlayers.length) {
+    try { allPlayers = await Assignments.getPlayers(); } catch(e) {}
+  }
+  if (!allPlayers.length) { list.innerHTML = '<div style="padding:10px;font-size:13px;color:var(--text-muted);">No players found.</div>'; return; }
+
+  if (val === 'position') {
+    list.innerHTML = `<div class="position-grid">${POSITIONS.map(pos => `
+      <label>
+        <input type="checkbox" class="qb-pos-direct" value="${pos}" onchange="syncQbPositionPlayers()">
+        ${pos}
+      </label>`).join('')}</div>
+      <div id="qb-pos-player-list" style="margin-top:8px;"></div>`;
+  } else {
+    list.innerHTML = allPlayers.map(p => `
+      <label class="player-select-item">
+        <input type="checkbox" class="qb-player-cb" value="${p.id}">
+        <span>${p.username}${p.position ? ` <span style="font-size:11px;color:var(--text-muted);">(${p.position})</span>` : ''}</span>
+      </label>
+    `).join('');
+  }
+}
+
+function syncQbPositionPlayers() {
+  const checkedPositions = [...document.querySelectorAll('.qb-pos-direct:checked')].map(cb => cb.value);
+  const matched = allPlayers.filter(p => p.position && checkedPositions.some(pos => p.position.toUpperCase().includes(pos)));
+  const listEl = document.getElementById('qb-pos-player-list');
+  if (!listEl) return;
+  if (!matched.length) { listEl.innerHTML = checkedPositions.length ? '<div style="font-size:12px;color:var(--text-muted);padding:4px 0;">No players have set these positions yet.</div>' : ''; return; }
+  listEl.innerHTML = `<div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">${matched.length} player(s) will be assigned:</div>` +
+    matched.map(p => `<span style="font-size:12px;background:var(--bg-secondary);padding:2px 8px;border-radius:4px;margin:2px;display:inline-block;">${p.username}</span>`).join('');
+}
+
+function addQuestion() {
+  questionCount++;
+  const id = `q${questionCount}`;
+  const div = document.createElement('div');
+  div.className = 'question-builder';
+  div.id = `qbuilder-${id}`;
+  div.innerHTML = `
+    <button class="remove-question" onclick="removeQuestion('${id}')" title="Remove">✕</button>
+    <div class="question-number">Question ${questionCount}</div>
+    <div style="display:flex;gap:12px;align-items:flex-end;margin-bottom:14px;flex-wrap:wrap;">
+      <div class="form-group" style="flex:1;min-width:200px;margin:0;">
+        <label class="form-label" style="font-size:11px;">Question Text</label>
+        <input type="text" id="${id}-text" class="form-input" placeholder="Enter your question here...">
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" style="font-size:11px;">Type</label>
+        <select id="${id}-type" class="form-input form-select" onchange="onQTypeChange('${id}',this.value)" style="width:auto;">
+          <option value="multiple_choice">Multiple Choice</option>
+          <option value="draw_play">Draw Play</option>
+          <option value="free_response">Free Response</option>
+        </select>
+      </div>
+    </div>
+    <div class="q-img-row" style="margin-bottom:10px;">
+      <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:4px;">Question Image (optional)</label>
+      <input type="file" accept="image/*" id="${id}-qimg-input" style="display:none" onchange="uploadQImg('${id}',this)">
+      <input type="hidden" id="${id}-qimg-stored" value="">
+      <div id="${id}-qimg-preview" style="margin-top:6px;"></div>
+      <button type="button" onclick="document.getElementById('${id}-qimg-input').click()" style="font-size:12px;padding:4px 10px;background:var(--bg-card);border:1px solid var(--border);border-radius:6px;cursor:pointer;color:var(--text-muted);">Upload Image</button>
+    </div>
+    <div id="${id}-mc-rows">
+      ${['A','B','C','D'].map(k => `
+        <div class="option-row">
+          <div class="option-label" id="${id}-lbl-${k}">${k}</div>
+          <input type="text" id="${id}-opt-${k}" class="form-input" placeholder="Option ${k}" style="flex:1;">
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;color:var(--text-muted);white-space:nowrap;">
+            <input type="radio" name="${id}-correct" value="${k}" class="correct-radio" onchange="markCorrect('${id}','${k}')"> Correct
+          </label>
+        </div>
+      `).join('')}
+    </div>
+    <div id="${id}-dp-row" style="display:none;padding:12px;background:rgba(74,222,128,0.06);border:1px solid rgba(74,222,128,0.2);border-radius:8px;">
+      <div style="font-size:12px;color:var(--accent-green);font-weight:700;margin-bottom:10px;"><i class="fa-solid fa-football"></i> Draw Play Question</div>
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Players will draw their answer on an interactive football field canvas. You will manually grade their drawings.</p>
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label" style="font-size:11px;">Reference Image (optional — shown above the canvas)</label>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <input type="file" id="${id}-refimg-input" accept="image/*" style="display:none;" onchange="uploadRefImg('${id}',this)">
+          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('${id}-refimg-input').click()"><i class="fa-solid fa-paperclip"></i> Attach Image</button>
+          <span id="${id}-refimg-status" style="font-size:12px;color:var(--text-muted);">No image</span>
+          <input type="hidden" id="${id}-refimg-stored" value="">
+        </div>
+        <img id="${id}-refimg-preview" class="ref-img-preview" style="display:none;" alt="Reference">
+      </div>
+    </div>
+    <div id="${id}-fr-row" style="display:none;padding:12px;background:rgba(109,43,140,0.08);border:1px solid rgba(109,43,140,0.25);border-radius:8px;">
+      <div style="font-size:12px;color:#a855f7;font-weight:700;margin-bottom:8px;"><i class="fa-solid fa-pen-to-square"></i> Free Response Question</div>
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:0;">Players will type a written answer. You will manually grade their responses.</p>
+    </div>
+    <div style="margin-top:12px;display:flex;align-items:center;gap:10px;">
+      <label class="form-label" style="margin:0;">Points:</label>
+      <input type="number" id="${id}-pts" class="form-input" value="1" min="1" max="10" style="width:70px;">
+    </div>
+  `;
+  document.getElementById('questions-list').appendChild(div);
+}
+
+function onQTypeChange(id, type) {
+  const mcRows = document.getElementById(`${id}-mc-rows`);
+  const dpRow  = document.getElementById(`${id}-dp-row`);
+  const frRow  = document.getElementById(`${id}-fr-row`);
+  const ptsEl  = document.getElementById(`${id}-pts`);
+  mcRows.style.display = type === 'multiple_choice' ? 'block' : 'none';
+  dpRow.style.display  = type === 'draw_play'       ? 'block' : 'none';
+  frRow.style.display  = type === 'free_response'   ? 'block' : 'none';
+  if ((type === 'draw_play' || type === 'free_response') && ptsEl && ptsEl.value === '1') ptsEl.value = '2';
+}
+
+async function uploadRefImg(id, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const status = document.getElementById(`${id}-refimg-status`);
+  status.textContent = 'Uploading...';
+  status.style.color = 'var(--accent-blue)';
+  try {
+    const fd = new FormData();
+    fd.append('image', file);
+    const data = await Assignments.uploadRefImage(fd);
+    document.getElementById(`${id}-refimg-stored`).value = data.stored_name;
+    const preview = document.getElementById(`${id}-refimg-preview`);
+    preview.src = Assignments.refImageUrl(data.stored_name);
+    preview.style.display = 'block';
+    status.textContent = '✓ ' + file.name;
+    status.style.color = 'var(--accent-green)';
+  } catch (err) {
+    status.textContent = '✗ ' + err.message;
+    status.style.color = 'var(--accent)';
+  }
+}
+
+async function uploadQImg(id, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const preview = document.getElementById(id + '-qimg-preview');
+  preview.innerHTML = '<span style="font-size:12px;color:var(--text-muted)">Uploading...</span>';
+  try {
+    const fd = new FormData();
+    fd.append('image', file);
+    const res = await Assignments.uploadRefImage(fd);
+    if (res.stored_name) {
+      document.getElementById(id + '-qimg-stored').value = res.stored_name;
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:relative;display:inline-block;margin-top:4px';
+      const img = document.createElement('img');
+      img.src = Assignments.refImageUrl(res.stored_name);
+      img.style.cssText = 'max-height:80px;border-radius:6px;border:1px solid var(--border)';
+      const clrBtn = document.createElement('button');
+      clrBtn.type = 'button';
+      clrBtn.style.cssText = 'position:absolute;top:-6px;right:-6px;background:#e74c3c;color:#fff;border:none;border-radius:50%;width:18px;height:18px;font-size:11px;cursor:pointer;line-height:18px;text-align:center';
+      clrBtn.textContent = '×';
+      clrBtn.onclick = () => clearQImg(id);
+      wrap.appendChild(img);
+      wrap.appendChild(clrBtn);
+      preview.innerHTML = '';
+      preview.appendChild(wrap);
+    } else {
+      preview.innerHTML = '<span style="font-size:12px;color:#e74c3c">Upload failed</span>';
+    }
+  } catch {
+    preview.innerHTML = '<span style="font-size:12px;color:#e74c3c">Upload failed</span>';
+  }
+}
+
+function clearQImg(id) {
+  document.getElementById(id + '-qimg-stored').value = '';
+  document.getElementById(id + '-qimg-preview').innerHTML = '';
+  document.getElementById(id + '-qimg-input').value = '';
+}
+
+function markCorrect(qId, key) {
+  ['A','B','C','D'].forEach(k => {
+    const lbl = document.getElementById(`${qId}-lbl-${k}`);
+    if (lbl) lbl.classList.toggle('correct-opt', k === key);
+  });
+}
+
+function removeQuestion(id) {
+  const el = document.getElementById(`qbuilder-${id}`);
+  if (el) el.remove();
+  renumberQuestions();
+}
+
+function renumberQuestions() {
+  document.querySelectorAll('.question-builder').forEach((el, i) => {
+    const num = el.querySelector('.question-number');
+    if (num) num.textContent = `Question ${i + 1}`;
+  });
+}
+
+async function publishQuiz() {
+  const title = document.getElementById('qb-title').value.trim();
+  const desc = document.getElementById('qb-desc').value.trim();
+  const due = document.getElementById('qb-due').value;
+  const maxAttempts = parseInt(document.getElementById('qb-attempts').value) || 1;
+  const assignVal = document.getElementById('qb-assign').value;
+  let assign = assignVal;
+  if (assignVal === 'specific') {
+    const checked = [...document.querySelectorAll('.qb-player-cb:checked')].map(cb => parseInt(cb.value));
+    if (!checked.length) { showAlert('builder-alert', 'Select at least one player to assign.', 'error'); return; }
+    assign = checked;
+  } else if (assignVal === 'position') {
+    const checkedPositions = [...document.querySelectorAll('.qb-pos-direct:checked')].map(cb => cb.value);
+    if (!checkedPositions.length) { showAlert('builder-alert', 'Select at least one position.', 'error'); return; }
+    const matched = allPlayers.filter(p => p.position && checkedPositions.some(pos => p.position.toUpperCase().includes(pos)));
+    if (!matched.length) { showAlert('builder-alert', 'No players found with the selected positions.', 'error'); return; }
+    assign = matched.map(p => p.id);
+  }
+
+  if (!title) { showAlert('builder-alert', 'Quiz title is required.', 'error'); return; }
+
+  const qBuilders = document.querySelectorAll('.question-builder');
+  if (!qBuilders.length) { showAlert('builder-alert', 'Add at least one question.', 'error'); return; }
+
+  const questions = [];
+  for (const el of qBuilders) {
+    const id = el.id.replace('qbuilder-','');
+    const question = document.getElementById(`${id}-text`)?.value.trim();
+    const qtype = document.getElementById(`${id}-type`)?.value || 'multiple_choice';
+    const points = parseInt(document.getElementById(`${id}-pts`)?.value) || 1;
+
+    if (!question) { showAlert('builder-alert', 'All questions must have text.', 'error'); return; }
+
+    const qimgStored = document.getElementById(`${id}-qimg-stored`);
+    const question_image = (qimgStored && qimgStored.value) ? qimgStored.value : undefined;
+
+    if (qtype === 'draw_play') {
+      const reference_image = document.getElementById(`${id}-refimg-stored`)?.value || null;
+      questions.push({ question, question_type: 'draw_play', reference_image, question_image, points });
+    } else if (qtype === 'free_response') {
+      questions.push({ question, question_type: 'free_response', question_image, points });
+    } else {
+      const option_a = document.getElementById(`${id}-opt-A`)?.value.trim();
+      const option_b = document.getElementById(`${id}-opt-B`)?.value.trim();
+      const option_c = document.getElementById(`${id}-opt-C`)?.value.trim();
+      const option_d = document.getElementById(`${id}-opt-D`)?.value.trim();
+      const correct_radio = el.querySelector(`input[name="${id}-correct"]:checked`);
+      const correct_answer = correct_radio?.value;
+      if (!option_a || !option_b || !option_c || !option_d) { showAlert('builder-alert', 'All answer options must be filled in.', 'error'); return; }
+      if (!correct_answer) { showAlert('builder-alert', 'Select a correct answer for each question.', 'error'); return; }
+      questions.push({ question, question_type: 'multiple_choice', option_a, option_b, option_c, option_d, correct_answer, question_image, points });
+    }
+  }
+
+  const btn = document.getElementById('btn-publish-quiz');
+  btnState(btn, 'loading', 'Publishing...');
+
+  try {
+    await Assignments.createQuiz({ title, description: desc, due_date: due || null, max_attempts: maxAttempts, questions, assign_to: assign });
+    btnState(btn, 'success', 'Published!');
+    showAlert('builder-alert', `Quiz "${title}" published and assigned!`, 'success');
+    setTimeout(() => { resetBuilder(); btnState(btn, 'reset'); }, 2500);
+    panelLoaded['assigned-quizzes'] = false;
+  } catch (err) {
+    btnState(btn, 'error', '✖ Error — try again');
+    showAlert('builder-alert', err.message, 'error');
+  }
+}
+
+function resetBuilder() {
+  document.getElementById('qb-title').value = '';
+  document.getElementById('qb-desc').value = '';
+  document.getElementById('qb-due').value = '';
+  document.getElementById('qb-assign').value = 'all';
+  document.getElementById('qb-attempts').value = '1';
+  document.getElementById('qb-player-select').style.display = 'none';
+  document.getElementById('questions-list').innerHTML = '';
+  questionCount = 0;
+  addQuestion();
+}
+
+// ── Assigned Quizzes ──────────────────────────────────────────────
+async function loadCoachQuizzes() {
+  panelLoaded['assigned-quizzes'] = true;
+  const el = document.getElementById('coach-quizzes-list');
+  try {
+    const [quizzes, ungradedMap] = await Promise.all([Assignments.getQuizzes(), Assignments.getUngradedCount().catch(()=>({}))]);
+    const ungraded = ungradedMap || {};
+    if (!quizzes.length) {
+      el.innerHTML = '<div class="empty-state"><div class="empty-icon">🛠️</div><p>No quizzes yet. Use the Quiz Builder to create one.</p></div>';
+      return;
+    }
+    el.innerHTML = quizzes.map(q => {
+      const pct = q.total_players > 0 ? Math.round((q.submissions_count / q.total_players) * 100) : 0;
+      const pastDue = isPastDue(q.due_date);
+      return `
+        <div class="card" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+            <div style="flex:1;">
+              <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                ${q.due_date ? `<span class="badge badge-${pastDue ? 'overdue' : 'pending'}">${pastDue ? 'Closed' : 'Open'} · Due ${formatDate(q.due_date)}</span>` : '<span class="badge badge-general">No Due Date</span>'}
+              </div>
+              <h3 style="font-size:17px;font-weight:700;margin-bottom:4px;">${q.title}</h3>
+              ${q.description ? `<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">${q.description}</p>` : ''}
+              <div style="font-size:13px;color:var(--text-secondary);">${q.question_count} questions · Created ${formatDate(q.created_at)}</div>
+            </div>
+            <div style="flex-shrink:0;text-align:right;">
+              <div style="font-size:22px;font-weight:800;color:${pct>=70?'var(--accent-green)':pct>=40?'var(--accent-gold)':'var(--accent)'};">${q.submissions_count}/${q.total_players}</div>
+              <div style="font-size:11px;color:var(--text-muted);">Completed</div>
+            </div>
+          </div>
+          <div style="margin-top:14px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:12px;color:var(--text-muted);">
+              <span>Completion</span><span>${pct}%</span>
+            </div>
+            <div class="progress-bar-wrap">
+              <div class="progress-bar" style="width:${pct}%;background:${pct>=70?'var(--accent-green)':pct>=40?'var(--accent-gold)':'var(--accent)'};"></div>
+            </div>
+          </div>
+          <div class="post-actions">
+            <button class="btn btn-secondary btn-sm" onclick="viewQuizProgress(${q.id},'${q.title.replace(/'/g,"\\'")}')"><i class="fa-solid fa-users"></i> View Progress</button>
+            <button class="btn btn-secondary btn-sm" onclick="openDrawGradeModal(${q.id},'${q.title.replace(/'/g,"\\'")}')"><i class="fa-solid fa-pen-ruler"></i> Grade${ungraded[q.id] ? ` <span class="notif-badge" style="position:static;display:inline-flex;margin-left:4px;">${ungraded[q.id]}</span>` : ''}</button>
+            <button class="btn btn-secondary btn-sm" onclick="deleteQuiz(${q.id},this)" style="margin-left:auto;color:var(--accent);border-color:rgba(230,57,70,0.3);">Delete</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (err) {
+    el.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+async function viewQuizProgress(quizId, title) {
+  document.getElementById('progress-modal-title').textContent = `Progress: ${title}`;
+  document.getElementById('progress-modal-body').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  document.getElementById('progress-modal').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+
+  try {
+    const progress = await Assignments.getProgress(quizId);
+    const done = progress.filter(p => p.completed);
+    const pending = progress.filter(p => !p.completed);
+
+    document.getElementById('progress-modal-body').innerHTML = `
+      <div style="display:flex;gap:16px;margin-bottom:20px;">
+        <div style="flex:1;text-align:center;padding:14px;background:var(--bg-secondary);border-radius:var(--radius-sm);">
+          <div style="font-size:28px;font-weight:800;color:var(--accent-green);">${done.length}</div>
+          <div style="font-size:12px;color:var(--text-muted);">Completed</div>
+        </div>
+        <div style="flex:1;text-align:center;padding:14px;background:var(--bg-secondary);border-radius:var(--radius-sm);">
+          <div style="font-size:28px;font-weight:800;color:var(--accent)">${pending.length}</div>
+          <div style="font-size:12px;color:var(--text-muted);">Pending</div>
+        </div>
+        ${done.length > 0 ? `<div style="flex:1;text-align:center;padding:14px;background:var(--bg-secondary);border-radius:var(--radius-sm);">
+          <div style="font-size:28px;font-weight:800;color:var(--accent-blue);">${Math.round(done.reduce((s,p)=>s+p.percentage,0)/done.length)}%</div>
+          <div style="font-size:12px;color:var(--text-muted);">Avg Score</div>
+        </div>` : ''}
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Player</th><th>Status</th><th>Score</th><th>Completed</th></tr></thead>
+          <tbody>
+            ${progress.sort((a,b)=>(b.percentage||0)-(a.percentage||0)).map(p => `
+              <tr>
+                <td style="font-weight:600;">${p.username}</td>
+                <td><span class="progress-dot dot-${p.completed?'done':'pending'}"></span>${p.completed ? 'Done' : 'Pending'}</td>
+                <td>${p.completed ? `${formatScore(p.percentage)} (${p.score}/${p.total_points} pts)` : '—'}</td>
+                <td style="font-size:13px;color:var(--text-muted);">${p.completed_at ? formatDate(p.completed_at) : '—'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } catch (err) {
+    document.getElementById('progress-modal-body').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+async function deleteQuiz(id, btn) {
+  if (!confirm('Delete this quiz? All submissions will be lost.')) return;
+  btn.disabled = true;
+  try {
+    await Assignments.deleteQuiz(id);
+    panelLoaded['assigned-quizzes'] = false;
+    loadCoachQuizzes();
+    panelLoaded['assigned-quizzes'] = true;
+  } catch (err) { alert(err.message); btn.disabled = false; }
+}
+
+function closeProgressModal() {
+  document.getElementById('progress-modal').style.display = 'none';
+  document.body.style.overflow = '';
+}
+document.getElementById('progress-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeProgressModal(); });
+
+// ── Submissions Modal ─────────────────────────────────────────────
+async function openSubmissionsModal() {
+  const modal = document.getElementById('submissions-modal');
+  const body  = document.getElementById('submissions-modal-body');
+  body.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  modal.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  try {
+    const subs = await Assignments.getSubmissions();
+    if (!subs.length) { body.innerHTML = '<p style="color:var(--text-muted);">No submissions yet.</p>'; return; }
+    body.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>Player</th><th>Quiz</th><th>Score</th><th>Date</th></tr></thead>
+      <tbody>${subs.map(s => `<tr>
+        <td style="font-weight:600;">${s.player_name}</td>
+        <td style="font-size:13px;color:var(--text-secondary);">${s.quiz_title}</td>
+        <td>${formatScore(s.percentage)}</td>
+        <td style="font-size:12px;color:var(--text-muted);">${formatDate(s.completed_at)}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  } catch(err) { body.innerHTML = `<div class="alert alert-error">${err.message}</div>`; }
+}
+document.getElementById('submissions-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) { e.currentTarget.style.display='none'; document.body.style.overflow=''; }
+});
+
+// ── Needs Help Modal ──────────────────────────────────────────────
+async function openNeedsHelpModal() {
+  const modal = document.getElementById('needs-help-modal');
+  const body  = document.getElementById('needs-help-modal-body');
+  body.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  modal.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  try {
+    const data = await Assignments.getNeedsHelp();
+    if (!data.length) { body.innerHTML = '<div style="text-align:center;padding:24px;"><span style="font-size:32px;">✅</span><p style="color:var(--accent-green);margin-top:8px;">All players are up to date!</p></div>'; return; }
+    body.innerHTML = data.map(p => `
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
+        <div class="post-avatar" style="background:var(--accent);">${p.username[0].toUpperCase()}</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:600;">${p.username}</div>
+          <div style="font-size:12px;color:var(--text-muted);">${p.completed}/${p.total_assigned} completed</div>
+        </div>
+        <span class="badge badge-overdue">${p.pending} pending</span>
+      </div>
+    `).join('');
+  } catch(err) { body.innerHTML = `<div class="alert alert-error">${err.message}</div>`; }
+}
+document.getElementById('needs-help-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) { e.currentTarget.style.display='none'; document.body.style.overflow=''; }
+});
+
+// ── Understanding Modal ───────────────────────────────────────────
+async function openUnderstandingModal() {
+  const modal = document.getElementById('understanding-modal');
+  const body  = document.getElementById('understanding-modal-body');
+  body.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  modal.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  try {
+    const { overall, questions } = await Assignments.getUnderstanding();
+    if (!overall || !overall.total_answers) {
+      body.innerHTML = '<p style="color:var(--text-muted);">No submission data yet.</p>'; return;
+    }
+    const overallPct = overall.overall_pct || 0;
+    const overallColor = overallPct >= 70 ? 'var(--accent-green)' : overallPct >= 50 ? 'var(--accent-gold)' : 'var(--accent)';
+    body.innerHTML = `
+      <div style="display:flex;gap:20px;margin-bottom:24px;">
+        <div style="flex:1;text-align:center;padding:16px;background:var(--bg-secondary);border-radius:var(--radius-sm);">
+          <div style="font-size:36px;font-weight:900;color:${overallColor};">${overallPct}%</div>
+          <div style="font-size:12px;color:var(--text-muted);">Overall Correct</div>
+        </div>
+        <div style="flex:1;text-align:center;padding:16px;background:var(--bg-secondary);border-radius:var(--radius-sm);">
+          <div style="font-size:36px;font-weight:900;color:var(--accent-blue);">${overall.total_answers}</div>
+          <div style="font-size:12px;color:var(--text-muted);">Total Answers</div>
+        </div>
+      </div>
+      <h4 style="font-size:14px;font-weight:700;margin-bottom:12px;color:var(--text-secondary);">Questions by Difficulty (lowest first)</h4>
+      ${questions.length ? questions.map(q => {
+        const pct = q.pct_correct || 0;
+        const color = pct >= 70 ? '#16a34a' : pct >= 50 ? '#f59e0b' : '#dc2626';
+        return `<div class="understanding-row">
+          <div class="understanding-pct" style="color:${color};">${pct}%</div>
+          <div class="understanding-bar-wrap"><div class="understanding-bar" style="width:${pct}%;background:${color};"></div></div>
+          <div class="understanding-q" title="${q.quiz_title}">${q.question}</div>
+          <div style="font-size:11px;color:var(--text-muted);flex-shrink:0;">${q.attempts} attempts</div>
+        </div>`;
+      }).join('') : '<p style="color:var(--text-muted);">No question data yet.</p>'}
+    `;
+  } catch(err) { body.innerHTML = `<div class="alert alert-error">${err.message}</div>`; }
+}
+document.getElementById('understanding-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) { e.currentTarget.style.display='none'; document.body.style.overflow=''; }
+});
+
+// ── Grade Drawings ────────────────────────────────────────────────
+let gradeCanvases = {};
+
+async function openDrawGradeModal(quizId, title) {
+  document.getElementById('draw-grade-title').textContent = `Grade Submissions — ${title}`;
+  document.getElementById('draw-grade-body').innerHTML = '<div class="loading"><div class="spinner"></div> Loading submissions...</div>';
+  document.getElementById('draw-grade-modal').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  // clean up any previous fabric canvases
+  Object.values(gradeCanvases).forEach(c => { try { c.dispose(); } catch(e){} });
+  gradeCanvases = {};
+
+  try {
+    const drawings = await Assignments.getDrawings(quizId);
+    if (!drawings.length) {
+      document.getElementById('draw-grade-body').innerHTML = '<div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-pen-ruler" style="font-size:36px;"></i></div><p>No manual submissions yet.</p></div>';
+      return;
+    }
+
+    const html = drawings.map(d => {
+      const gradeStatus = d.manual_grade === null || d.manual_grade === undefined
+        ? '<span class="pending-badge">⏳ Pending</span>'
+        : d.manual_grade === 1
+          ? '<span class="graded-correct">✓ Correct</span>'
+          : '<span class="graded-incorrect">✗ Incorrect</span>';
+
+      return `
+        <div class="grade-card" id="gc-${d.id}">
+          <div class="grade-card-header">
+            <div>
+              <div style="font-weight:700;font-size:15px;margin-bottom:2px;">${d.player_name}</div>
+              <div style="font-size:12px;color:var(--text-muted);">Q: ${d.question} · ${d.points} pt${d.points!==1?'s':''} · <span style="color:${d.question_type==='free_response'?'#a855f7':'var(--accent-green)'};">${d.question_type==='free_response'?'Free Response':'Draw Play'}</span></div>
+              <div style="margin-top:6px;">${gradeStatus}</div>
+            </div>
+            ${d.reference_image ? `<img src="${Assignments.refImageUrl(d.reference_image)}" alt="Reference" style="max-height:80px;max-width:120px;border-radius:6px;border:1px solid var(--border);">` : ''}
+          </div>
+          ${d.question_type === 'free_response'
+            ? (() => { try { const r = typeof d.drawing_data === 'string' ? JSON.parse(d.drawing_data) : d.drawing_data; return `<div style="padding:14px;background:var(--bg-secondary);border-radius:8px;margin:10px 0;font-size:14px;line-height:1.6;white-space:pre-wrap;">${r && r.response_text ? r.response_text : '<em style="color:var(--text-muted);">No response submitted</em>'}</div>`; } catch(e) { return '<div style="padding:14px;color:var(--text-muted);">No response submitted</div>'; } })()
+            : d.drawing_data ? `
+            <div class="grade-canvas-wrap" id="gcw-${d.id}">
+              <canvas id="gc-canvas-${d.id}"></canvas>
+            </div>` : '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:13px;">No drawing submitted</div>'}
+          <div class="grade-actions">
+            <button class="btn btn-sm" style="background:rgba(74,222,128,0.15);border-color:var(--accent-green);color:var(--accent-green);"
+              onclick="gradeDrawing(${d.id},true,this)">✓ Correct</button>
+            <button class="btn btn-sm" style="background:rgba(230,57,70,0.15);border-color:var(--accent);color:var(--accent);"
+              onclick="gradeDrawing(${d.id},false,this)">✗ Incorrect</button>
+            <input type="text" id="gc-notes-${d.id}" class="form-input" placeholder="Optional note..." style="flex:1;font-size:12px;height:34px;" value="${d.manual_notes||''}">
+          </div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('draw-grade-body').innerHTML = html;
+
+    // Render saved drawings using Fabric.js (skip free_response — those are text)
+    for (const d of drawings) {
+      if (!d.drawing_data || d.question_type === 'free_response') continue;
+      try {
+        const gcWrap = document.getElementById(`gcw-${d.id}`);
+        const gcW = Math.max(300, (gcWrap?.clientWidth || 380) - 2);
+        const gcH = Math.round(gcW * 1.05);
+        const canvas = new fabric.Canvas(`gc-canvas-${d.id}`, { width: gcW, height: gcH, selection: false, interactive: false, backgroundColor: '#174d0f' });
+        const raw = typeof d.drawing_data === 'string' ? JSON.parse(d.drawing_data) : d.drawing_data;
+        // Support both old format (plain canvas JSON) and new format { canvasJSON, players }
+        const canvasJSON = raw && raw.canvasJSON ? raw.canvasJSON : raw;
+        canvas.loadFromJSON(canvasJSON, () => {
+          canvas.getObjects().forEach(o => { o.selectable = false; o.evented = false; });
+          canvas.renderAll();
+        });
+        gradeCanvases[d.id] = canvas;
+      } catch(e) { console.warn('Could not render drawing', d.id, e); }
+    }
+  } catch (err) {
+    document.getElementById('draw-grade-body').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+async function gradeDrawing(saId, isCorrect, btn) {
+  const notes = document.getElementById(`gc-notes-${saId}`)?.value || '';
+  btnState(btn, 'loading', 'Saving...');
+  try {
+    await Assignments.gradeDrawing(saId, isCorrect, notes);
+    btnState(btn, 'success', isCorrect ? '✓ Correct' : '✗ Incorrect');
+    const card = document.getElementById(`gc-${saId}`);
+    const statusEl = card?.querySelector('[class*="graded"],[class*="pending"]');
+    if (statusEl) statusEl.outerHTML = isCorrect
+      ? '<span class="graded-correct">✓ Correct</span>'
+      : '<span class="graded-incorrect">✗ Incorrect</span>';
+    // Update sidebar ungraded badge
+    Assignments.getUngradedCount().then(map => {
+      const total = Object.values(map || {}).reduce((s,n) => s+n, 0);
+      updateUngradedBadge(total);
+    }).catch(() => {});
+    // Auto-advance: scroll to next ungraded card
+    setTimeout(() => {
+      const allCards = [...document.querySelectorAll('.grade-card')];
+      const idx = allCards.indexOf(card);
+      const nextUngraded = allCards.slice(idx + 1).find(c => c.querySelector('.pending-badge'));
+      if (nextUngraded) nextUngraded.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 600);
+  } catch(err) {
+    btnState(btn, 'error', '✖ Error — try again');
+  }
+}
+
+function closeDrawGradeModal() {
+  document.getElementById('draw-grade-modal').style.display = 'none';
+  document.body.style.overflow = '';
+  Object.values(gradeCanvases).forEach(c => { try { c.dispose(); } catch(e){} });
+  gradeCanvases = {};
+}
+document.getElementById('draw-grade-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeDrawGradeModal(); });
+
+// ── Player Progress ───────────────────────────────────────────────
+async function loadPlayerProgress() {
+  panelLoaded['player-progress'] = true;
+  const el = document.getElementById('player-progress-content');
+  try {
+    const data = await Leaderboard.getCoachData();
+    const { players } = data;
+
+    el.innerHTML = `
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:14px;">Leaderboard</h3>
+      <div class="card" style="margin-bottom:24px;">
+        ${players.filter(p=>p.total_quizzes>0).length ? players.filter(p=>p.total_quizzes>0).slice(0,5).map((p,i) => `
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);">
+            <span style="font-size:20px;min-width:28px;text-align:center;">${['🥇','🥈','🥉','4️⃣','5️⃣'][i]}</span>
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:600;">${p.username}</div>
+              <div style="font-size:11px;color:var(--text-muted);">${p.total_quizzes} quiz${p.total_quizzes!==1?'es':''} completed</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:18px;font-weight:800;">${formatScore(p.avg_score)}</div>
+              <div style="font-size:11px;color:var(--text-muted);">avg</div>
+            </div>
+          </div>`).join('') : '<p style="color:var(--text-muted);font-size:14px;">No quiz data yet.</p>'}
+      </div>
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:14px;">All Players</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Rank</th><th>Player</th><th>Quizzes</th><th>Avg Score</th><th>Best</th><th>Progress</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            ${players.map((p,i) => {
+              const hasData = p.total_quizzes > 0;
+              const status = !hasData ? ['var(--text-muted)','Inactive'] : p.avg_score>=80 ? ['var(--accent-green)','Elite'] : p.avg_score>=70 ? ['var(--accent-blue)','Good'] : p.avg_score>=60 ? ['var(--accent-gold)','Average'] : ['var(--accent)','Needs Help'];
+              return `<tr>
+                <td style="font-weight:700;color:var(--text-muted);">${hasData ? p.rank : '—'}</td>
+                <td style="font-weight:600;">${p.username}</td>
+                <td>${p.total_quizzes}</td>
+                <td style="font-weight:700;">${hasData ? formatScore(p.avg_score) : '—'}</td>
+                <td>${hasData ? Math.round(p.best_score)+'%' : '—'}</td>
+                <td style="min-width:100px;">${hasData ? `<div class="score-bar-bg"><div class="score-bar-fill" style="width:${p.avg_score}%"></div></div>` : '—'}</td>
+                <td><span style="font-size:12px;font-weight:700;color:${status[0]};">${status[1]}</span></td>
+                <td><button class="btn btn-secondary btn-sm" onclick="openPlayerProfile(${p.id},'${p.username}')"><i class="fa-solid fa-user"></i></button></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } catch (err) {
+    el.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+// ── Scouting Reports ──────────────────────────────────────────────
+let _scReports = [];
+let _scTemplate = 'basic';
+let _scCustomSections = [{ label: '', content: '' }];
+let _scBasicPlayers = [{ number: '', strengths: '', weaknesses: '', notes: '' }];
+let _scViewingId = null;
+
+function loadScouting() {
+  // Set initial template button state
+  const basicBtn = document.querySelector('.sc-tmpl-btn[data-tmpl="basic"]');
+  if (basicBtn) scSelectTemplate('basic', basicBtn);
+  else scRenderFormFields();
+  refreshScoutingList();
+}
+
+async function refreshScoutingList() {
+  const el = document.getElementById('scouting-list');
+  try {
+    _scReports = await Scouting.getAll();
+    if (!_scReports.length) {
+      el.innerHTML = '<div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-binoculars"></i></div><p>No scouting reports yet. Create your first one above.</p></div>';
+      return;
+    }
+    el.innerHTML = `<div class="card-grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr));">
+      ${_scReports.map(r => {
+        const c = JSON.parse(r.content);
+        let playerLine = r.player_name;
+        let preview = '';
+        if (r.template_type === 'basic') {
+          if (c.players?.length) {
+            playerLine = c.players.map(p => `#${p.number}`).join(' · ');
+            preview = c.players.map(p => p.strengths || p.weaknesses || p.notes || '').filter(Boolean).join(' | ').slice(0, 100);
+          } else {
+            // legacy single-player format
+            preview = (c.strengths || c.weaknesses || c.notes || '').slice(0, 100);
+          }
+        } else {
+          preview = (c.sections?.[0]?.content || '').slice(0, 100);
+        }
+        return `
+        <div class="card" style="cursor:pointer;transition:all 0.18s ease;" onclick="openScoutingModal(${r.id})"
+             onmouseenter="this.style.transform='translateY(-2px)';this.style.boxShadow='var(--shadow-hover)'"
+             onmouseleave="this.style.transform='';this.style.boxShadow=''">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+            <div>
+              <div style="font-size:15px;font-weight:700;color:#111827;margin-bottom:3px;">${r.title}</div>
+              <div style="font-size:12px;color:var(--accent-blue);font-weight:600;">${playerLine}</div>
+            </div>
+            <span class="badge badge-info" style="font-size:10px;flex-shrink:0;">${r.template_type === 'basic' ? 'Basic' : 'Custom'}</span>
+          </div>
+          ${preview ? `<div style="font-size:13px;color:#6b7280;line-height:1.5;white-space:pre-wrap;">${preview}${preview.length >= 100 ? '…' : ''}</div>` : ''}
+          <div style="font-size:11px;color:var(--text-muted);margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">${formatDate(r.created_at)}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  } catch(err) {
+    el.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function scSelectTemplate(tmpl, btn) {
+  _scTemplate = tmpl;
+  document.querySelectorAll('.sc-tmpl-btn').forEach(b => {
+    b.classList.remove('btn-primary');
+    b.classList.add('btn-secondary');
+    b.style.opacity = '0.6';
+  });
+  btn.classList.remove('btn-secondary');
+  btn.classList.add('btn-primary');
+  btn.style.opacity = '1';
+  scRenderFormFields();
+}
+
+function scRenderFormFields() {
+  const el = document.getElementById('sc-form-fields');
+  if (_scTemplate === 'basic') {
+    _scBasicPlayers = [{ number: '', strengths: '', weaknesses: '', notes: '' }];
+    scRenderBasicPlayers();
+    return;
+  } else {
+    _scCustomSections = [{ label: '', content: '' }];
+    scRenderCustomSections();
+  }
+}
+
+function scRenderBasicPlayers() {
+  const el = document.getElementById('sc-form-fields');
+  el.innerHTML = `
+    <div id="sc-basic-players" style="display:flex;flex-direction:column;gap:14px;margin-bottom:12px;">
+      ${_scBasicPlayers.map((p, i) => `
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;position:relative;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <span style="font-size:12px;font-weight:700;color:var(--accent-green);text-transform:uppercase;letter-spacing:0.5px;">Player ${i + 1}</span>
+            ${_scBasicPlayers.length > 1 ? `<button class="btn btn-secondary btn-sm" onclick="scRemovePlayer(${i})" style="color:var(--accent);padding:2px 8px;"><i class="fa-solid fa-trash"></i></button>` : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div>
+              <label class="form-label" style="font-size:11px;">Player Number</label>
+              <input class="form-input sc-p-num" data-i="${i}" placeholder="e.g. 24" value="${p.number}" oninput="scUpdatePlayer(${i},'number',this.value)" style="max-width:120px;">
+            </div>
+            <div>
+              <label class="form-label" style="font-size:11px;">Strengths</label>
+              <textarea class="form-input sc-p-str" data-i="${i}" rows="2" placeholder="What does this player do well?" oninput="scUpdatePlayer(${i},'strengths',this.value)">${p.strengths}</textarea>
+            </div>
+            <div>
+              <label class="form-label" style="font-size:11px;">Weaknesses</label>
+              <textarea class="form-input sc-p-wk" data-i="${i}" rows="2" placeholder="Areas that need improvement…" oninput="scUpdatePlayer(${i},'weaknesses',this.value)">${p.weaknesses}</textarea>
+            </div>
+            <div>
+              <label class="form-label" style="font-size:11px;">Notes</label>
+              <textarea class="form-input sc-p-nt" data-i="${i}" rows="2" placeholder="Additional observations…" oninput="scUpdatePlayer(${i},'notes',this.value)">${p.notes}</textarea>
+            </div>
+          </div>
+        </div>`).join('')}
+    </div>
+    <button class="btn btn-secondary btn-sm" onclick="scAddPlayer()" style="margin-bottom:16px;"><i class="fa-solid fa-user-plus"></i> Add Player</button>`;
+}
+
+function scUpdatePlayer(i, key, val) { _scBasicPlayers[i][key] = val; }
+
+function scAddPlayer() {
+  _scBasicPlayers.push({ number: '', strengths: '', weaknesses: '', notes: '' });
+  scRenderBasicPlayers();
+}
+
+function scRemovePlayer(i) {
+  _scBasicPlayers.splice(i, 1);
+  scRenderBasicPlayers();
+}
+
+function scRenderCustomSections() {
+  const el = document.getElementById('sc-form-fields');
+  el.innerHTML = `
+    <div id="sc-custom-sections" style="display:flex;flex-direction:column;gap:12px;margin-bottom:12px;">
+      ${_scCustomSections.map((s, i) => `
+        <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:14px;">
+          <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;">
+            <input class="form-input sc-sec-label" data-i="${i}" placeholder="Section title (e.g. Route Running)" value="${s.label}" oninput="scUpdateSection(${i},'label',this.value)" style="font-size:13px;font-weight:600;">
+            ${_scCustomSections.length > 1 ? `<button class="btn btn-secondary btn-sm" onclick="scRemoveSection(${i})" style="flex-shrink:0;color:var(--accent);"><i class="fa-solid fa-trash"></i></button>` : ''}
+          </div>
+          <textarea class="form-input sc-sec-content" data-i="${i}" rows="3" placeholder="Notes for this section…" oninput="scUpdateSection(${i},'content',this.value)">${s.content}</textarea>
+        </div>`).join('')}
+    </div>
+    <button class="btn btn-secondary btn-sm" onclick="scAddSection()" style="margin-bottom:16px;"><i class="fa-solid fa-plus"></i> Add Section</button>`;
+}
+
+function scUpdateSection(i, key, val) { _scCustomSections[i][key] = val; }
+
+function scAddSection() {
+  _scCustomSections.push({ label: '', content: '' });
+  scRenderCustomSections();
+}
+
+function scRemoveSection(i) {
+  _scCustomSections.splice(i, 1);
+  scRenderCustomSections();
+}
+
+function scResetForm() {
+  document.getElementById('sc-title').value = '';
+  _scCustomSections = [{ label: '', content: '' }];
+  _scBasicPlayers = [{ number: '', strengths: '', weaknesses: '', notes: '' }];
+  scRenderFormFields();
+  document.getElementById('sc-form-alert').innerHTML = '';
+}
+
+async function scSaveReport() {
+  const title = document.getElementById('sc-title').value.trim();
+  if (!title) { showAlert('sc-form-alert', 'Report title is required.'); return; }
+
+  let content;
+  let playerName;
+  if (_scTemplate === 'basic') {
+    // Sync any in-progress edits from the DOM
+    document.querySelectorAll('.sc-p-num').forEach(el => { _scBasicPlayers[+el.dataset.i].number = el.value.trim(); });
+    document.querySelectorAll('.sc-p-str').forEach(el => { _scBasicPlayers[+el.dataset.i].strengths = el.value.trim(); });
+    document.querySelectorAll('.sc-p-wk').forEach(el  => { _scBasicPlayers[+el.dataset.i].weaknesses = el.value.trim(); });
+    document.querySelectorAll('.sc-p-nt').forEach(el  => { _scBasicPlayers[+el.dataset.i].notes = el.value.trim(); });
+    if (_scBasicPlayers.some(p => !p.number.trim())) { showAlert('sc-form-alert', 'Each player entry requires a player number.'); return; }
+    content = { players: _scBasicPlayers };
+    playerName = _scBasicPlayers.map(p => `#${p.number}`).join(', ');
+  } else {
+    const labels = document.querySelectorAll('.sc-sec-label');
+    const texts = document.querySelectorAll('.sc-sec-content');
+    _scCustomSections = Array.from(labels).map((l, i) => ({ label: l.value.trim(), content: texts[i].value.trim() }));
+    content = { sections: _scCustomSections };
+    playerName = title;
+  }
+
+  const btn = document.getElementById('btn-sc-save');
+  btnState(btn, 'loading', 'Saving…');
+  try {
+    await Scouting.create({ player_name: playerName, title, template_type: _scTemplate, content });
+    btnState(btn, 'success', 'Saved!');
+    scResetForm();
+    refreshScoutingList();
+  } catch(err) {
+    btnState(btn, 'error', '✖ Error');
+    showAlert('sc-form-alert', err.message);
+  }
+}
+
+function openScoutingModal(id) {
+  const r = _scReports.find(x => x.id === id);
+  if (!r) return;
+  _scViewingId = id;
+  document.getElementById('sm-title').textContent = r.title;
+  const smPlayerLabel = (() => { try { const c2 = JSON.parse(r.content); if (r.template_type === 'basic' && c2.players?.length) return c2.players.map(p => `#${p.number}`).join(', '); } catch(e){} return r.player_name; })();
+  document.getElementById('sm-meta').textContent = `${smPlayerLabel} · ${formatDate(r.created_at)} · ${r.template_type === 'basic' ? 'Basic Template' : 'Custom Report'}`;
+
+  const c = JSON.parse(r.content);
+  let bodyHtml = '';
+  if (r.template_type === 'basic') {
+    const scField = (label, icon, color, bg, border, val) => !val ? '' : `
+      <div style="border:1px solid ${border};border-radius:10px;padding:12px 14px;margin-bottom:10px;background:${bg};">
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:7px;">
+          <i class="fa-solid ${icon}" style="color:${color};font-size:13px;"></i>
+          <span style="font-size:11px;font-weight:700;color:${color};text-transform:uppercase;letter-spacing:0.5px;">${label}</span>
+        </div>
+        <div style="font-size:13px;color:#111827;line-height:1.6;white-space:pre-wrap;">${val}</div>
+      </div>`;
+    if (c.players?.length) {
+      // New multi-player format
+      bodyHtml = c.players.map((p, i) => `
+        <div style="border:1px solid #e2e8f0;border-radius:14px;padding:16px;margin-bottom:16px;background:#f8fafc;">
+          <div style="font-size:13px;font-weight:700;color:var(--accent-green);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #e2e8f0;">
+            <i class="fa-solid fa-user" style="margin-right:6px;"></i>Player #${p.number || (i + 1)}
+          </div>
+          ${scField('Strengths','fa-circle-check','#16a34a','#f0fdf4','#bbf7d0',p.strengths)}
+          ${scField('Weaknesses','fa-triangle-exclamation','#dc2626','#fef2f2','#fecaca',p.weaknesses)}
+          ${scField('Notes','fa-note-sticky','#d97706','#fffbeb','#fde68a',p.notes)}
+        </div>`).join('') || '<p style="color:var(--text-muted);font-size:13px;">No content recorded.</p>';
+    } else {
+      // Legacy single-player format
+      bodyHtml = [
+        scField('Strengths','fa-circle-check','#16a34a','#f0fdf4','#bbf7d0',c.strengths),
+        scField('Weaknesses','fa-triangle-exclamation','#dc2626','#fef2f2','#fecaca',c.weaknesses),
+        scField('Notes','fa-note-sticky','#d97706','#fffbeb','#fde68a',c.notes),
+      ].join('') || '<p style="color:var(--text-muted);font-size:13px;">No content recorded.</p>';
+    }
+  } else {
+    const sections = c.sections || [];
+    bodyHtml = sections.filter(s => s.label || s.content).map(s => `
+      <div style="border:1px solid #e5e7eb;border-radius:14px;padding:16px;margin-bottom:14px;background:#f9fafb;">
+        ${s.label ? `<div style="font-size:12px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">${s.label}</div>` : ''}
+        <div style="font-size:14px;color:#111827;line-height:1.7;white-space:pre-wrap;">${s.content || '—'}</div>
+      </div>`).join('') || '<p style="color:var(--text-muted);font-size:13px;">No content recorded.</p>';
+  }
+
+  document.getElementById('sm-body').innerHTML = bodyHtml;
+  document.getElementById('scouting-modal').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeScoutingModal() {
+  document.getElementById('scouting-modal').style.display = 'none';
+  document.body.style.overflow = '';
+  _scViewingId = null;
+}
+
+async function scDeleteFromModal() {
+  if (!_scViewingId) return;
+  if (!confirm('Delete this scouting report?')) return;
+  const btn = document.getElementById('sm-delete-btn');
+  btnState(btn, 'loading', 'Deleting…');
+  try {
+    await Scouting.delete(_scViewingId);
+    closeScoutingModal();
+    refreshScoutingList();
+  } catch(err) { btnState(btn, 'error', '✖ Error'); }
+}
+
+// ── Player Profile Modal ──────────────────────────────────────────
+let _profileData = null; // cached for back-navigation
+
+async function openPlayerProfile(playerId, username) {
+  document.getElementById('profile-modal-title').textContent = `${username}'s Profile`;
+  document.getElementById('profile-modal-body').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  document.getElementById('player-profile-modal').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  try {
+    const d = await Assignments.getProfile(playerId);
+    _profileData = { d, username };
+    renderProfileView(d, username);
+  } catch(err) {
+    document.getElementById('profile-modal-body').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function renderProfileView(d, username) {
+  const p = d.player;
+  const subs = d.submissions || [];
+  const weaknesses = d.weaknesses || [];
+  const pbViews = d.pb_views || [];
+  const uniqueDone = new Set(subs.map(s => s.quiz_id)).size;
+  const totalAssigned = d.total_assigned || 0;
+  const avgScore = subs.length ? Math.round(subs.reduce((s,r)=>s+(r.percentage||0),0)/subs.length) : null;
+  document.getElementById('profile-modal-title').textContent = `${username}'s Profile`;
+
+  document.getElementById('profile-modal-body').innerHTML = `
+    <div style="display:flex;gap:20px;margin-bottom:24px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:200px;background:var(--bg-secondary);border-radius:var(--radius-sm);padding:18px;">
+        <div style="font-size:42px;font-weight:900;background:var(--accent);width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;margin-bottom:12px;">${p.username[0].toUpperCase()}</div>
+        <div style="font-size:18px;font-weight:800;margin-bottom:4px;">${p.username}</div>
+        <div style="font-size:13px;color:var(--text-muted);">Position: <strong>${p.position || '—'}</strong></div>
+        <div style="font-size:13px;color:var(--text-muted);">Jersey #: <strong>${p.jersey_number || '—'}</strong></div>
+      </div>
+      <div style="flex:1;min-width:180px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="text-align:center;padding:14px;background:var(--bg-secondary);border-radius:var(--radius-sm);">
+          <div style="font-size:22px;font-weight:800;color:var(--accent-blue);">${uniqueDone}<span style="font-size:14px;color:var(--text-muted);font-weight:600;">/${totalAssigned}</span></div>
+          <div style="font-size:11px;color:var(--text-muted);">Quizzes Done</div>
+        </div>
+        <div style="text-align:center;padding:14px;background:var(--bg-secondary);border-radius:var(--radius-sm);">
+          <div style="font-size:28px;font-weight:800;color:${avgScore>=80?'var(--accent-green)':avgScore>=60?'var(--accent-gold)':'var(--accent)'};">${avgScore !== null ? avgScore+'%' : '—'}</div>
+          <div style="font-size:11px;color:var(--text-muted);">Avg Score</div>
+        </div>
+        <div style="text-align:center;padding:14px;background:var(--bg-secondary);border-radius:var(--radius-sm);">
+          <div style="font-size:28px;font-weight:800;color:var(--accent-gold);">${pbViews.length}</div>
+          <div style="font-size:11px;color:var(--text-muted);">Install Views</div>
+        </div>
+        <div style="text-align:center;padding:14px;background:var(--bg-secondary);border-radius:var(--radius-sm);">
+          <div style="font-size:28px;font-weight:800;color:var(--accent-blue);">${weaknesses.length}</div>
+          <div style="font-size:11px;color:var(--text-muted);">Weak Areas</div>
+        </div>
+      </div>
+    </div>
+    ${weaknesses.length ? `
+      <h4 class="section-title" style="color:#dc2626;margin-bottom:10px;"><i class="fa-solid fa-triangle-exclamation"></i> Areas Needing Work</h4>
+      ${weaknesses.slice(0,5).map(w => `
+        <div class="understanding-row" style="margin-bottom:6px;">
+          <div class="understanding-pct" style="color:#dc2626;">${w.pct_correct||0}%</div>
+          <div class="understanding-bar-wrap"><div class="understanding-bar" style="width:${w.pct_correct||0}%;background:#dc2626;"></div></div>
+          <div class="understanding-q">${w.question}</div>
+        </div>`).join('')}
+    ` : ''}
+    ${subs.length ? `
+      <h4 class="section-title" style="margin:20px 0 12px;">Quiz History <span style="font-weight:400;color:var(--text-muted);font-size:11px;text-transform:none;letter-spacing:0;">(click any row to see answers)</span></h4>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Quiz</th><th>Score</th><th>Date</th><th></th></tr></thead>
+        <tbody>${subs.map(s=>`<tr style="cursor:pointer;" onclick="openQuizDrilldown(${s.id},'${s.quiz_title.replace(/'/g,"\\'")}')">
+          <td style="font-size:13px;font-weight:500;">${s.quiz_title}</td>
+          <td>${formatScore(s.percentage)}</td>
+          <td style="font-size:12px;color:var(--text-muted);">${formatDate(s.completed_at)}</td>
+          <td style="font-size:11px;color:var(--accent-blue);">View →</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    ` : '<p style="color:var(--text-muted);font-size:13px;margin-top:16px;">No quiz submissions yet.</p>'}
+  `;
+}
+
+async function openQuizDrilldown(submissionId, quizTitle) {
+  const body = document.getElementById('profile-modal-body');
+  document.getElementById('profile-modal-title').textContent = quizTitle;
+  body.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  try {
+    const { submission: sub, answers } = await Assignments.getSubmissionDetail(submissionId);
+
+    const scoreColor = sub.percentage >= 80 ? '#16a34a' : sub.percentage >= 60 ? '#d97706' : '#dc2626';
+    const rows = answers.map((a, i) => {
+      const isDP = a.question_type === 'draw_play';
+      const isFR = a.question_type === 'free_response';
+      const correct = !!a.is_correct || a.manual_grade === 1;
+      const incorrect = a.manual_grade === 0 || (!a.is_correct && !isDP && !isFR);
+      const pending = (isDP || isFR) && a.manual_grade === null && !a.is_correct;
+      const statusIcon = correct ? '✔' : pending ? '…' : '✖';
+      const statusColor = correct ? '#16a34a' : pending ? '#d97706' : '#dc2626';
+      const statusBg = correct ? '#f0fdf4' : pending ? '#fffbeb' : '#fef2f2';
+
+      let answerBlock = '';
+      if (isDP) {
+        answerBlock = `<div style="font-size:12px;color:var(--text-muted);">Drawing response${a.manual_grade === 1 ? ' · <span style="color:#16a34a;font-weight:600;">Marked Correct</span>' : a.manual_grade === 0 ? ' · <span style="color:#dc2626;font-weight:600;">Marked Incorrect</span>' : ' · Pending grade'}</div>`;
+        if (a.manual_notes) answerBlock += `<div style="font-size:12px;color:#6b7280;margin-top:4px;font-style:italic;">Coach note: ${a.manual_notes}</div>`;
+      } else if (isFR) {
+        answerBlock = `
+          <div style="margin-top:6px;">
+            <div style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:3px;">Player's Answer</div>
+            <div style="font-size:13px;background:#f9fafb;border-radius:8px;padding:8px 10px;color:#111827;">${a.selected_answer || '—'}</div>
+            ${a.manual_notes ? `<div style="font-size:12px;color:#6b7280;margin-top:4px;font-style:italic;">Coach note: ${a.manual_notes}</div>` : ''}
+          </div>`;
+      } else {
+        const opts = ['a','b','c','d'];
+        answerBlock = `<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px;">
+          ${opts.map(opt => {
+            const val = a[`option_${opt}`];
+            const isPlayerAnswer = a.selected_answer === opt;
+            const isCorrect = a.correct_answer === opt;
+            let bg = '#f9fafb', border = '#e5e7eb', color = '#374151', weight = '400';
+            if (isCorrect) { bg = '#f0fdf4'; border = '#16a34a'; color = '#15803d'; weight = '600'; }
+            if (isPlayerAnswer && !isCorrect) { bg = '#fef2f2'; border = '#dc2626'; color = '#dc2626'; weight = '600'; }
+            const tag = isCorrect ? ' <span style="font-size:10px;background:#16a34a;color:#fff;border-radius:4px;padding:1px 5px;">Correct</span>' :
+                        isPlayerAnswer ? ' <span style="font-size:10px;background:#dc2626;color:#fff;border-radius:4px;padding:1px 5px;">Player chose</span>' : '';
+            return `<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;border:1px solid ${border};background:${bg};font-size:13px;color:${color};font-weight:${weight};">
+              <span style="width:18px;height:18px;border-radius:50%;background:${border};color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${opt.toUpperCase()}</span>
+              <span style="flex:1;">${val}</span>${tag}
+            </div>`;
+          }).join('')}
+        </div>`;
+      }
+
+      return `
+        <div style="border:1px solid ${statusBg === '#f0fdf4' ? '#bbf7d0' : statusBg === '#fef2f2' ? '#fecaca' : '#fde68a'};border-radius:14px;padding:16px;margin-bottom:12px;background:${statusBg};">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px;">
+            <div style="font-size:14px;font-weight:600;color:#111827;flex:1;">Q${i+1}. ${a.question}</div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <span style="font-size:18px;color:${statusColor};font-weight:800;">${statusIcon}</span>
+              <span style="font-size:11px;color:${statusColor};font-weight:600;">${a.points} pt${a.points!==1?'s':''}</span>
+            </div>
+          </div>
+          ${answerBlock}
+        </div>`;
+    }).join('');
+
+    body.innerHTML = `
+      <button class="btn btn-secondary btn-sm" style="margin-bottom:18px;" onclick="renderProfileView(_profileData.d, _profileData.username)">
+        <i class="fa-solid fa-arrow-left"></i> Back to Profile
+      </button>
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;padding:14px 18px;background:#f9fafb;border-radius:14px;border:1px solid #e5e7eb;">
+        <div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:2px;">${sub.player_name} · ${formatDate(sub.completed_at)}</div>
+          <div style="font-size:22px;font-weight:800;color:${scoreColor};">${Math.round(sub.percentage)}% <span style="font-size:14px;font-weight:600;color:var(--text-muted);">(${sub.score}/${sub.total_points} pts)</span></div>
+        </div>
+      </div>
+      ${rows}`;
+  } catch(err) {
+    body.innerHTML = `
+      <button class="btn btn-secondary btn-sm" style="margin-bottom:18px;" onclick="renderProfileView(_profileData.d, _profileData.username)"><i class="fa-solid fa-arrow-left"></i> Back</button>
+      <div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function closeProfileModal() {
+  document.getElementById('player-profile-modal').style.display = 'none';
+  document.body.style.overflow = '';
+}
+document.getElementById('player-profile-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeProfileModal(); });
+
+// ── Playbook ──────────────────────────────────────────────────────
+let pbAllEntries = [];
+let pbCurrentCatFilter = 'all';
+let installEntries = [];
+let instCurrentFilter = 'all';
+
+async function loadPlaybook() {
+  panelLoaded['playbook'] = true;
+  document.getElementById('pb-entries-list').innerHTML = '<div class="loading"><div class="spinner"></div> Loading playbooks...</div>';
+  try {
+    pbAllEntries = (await Playbook.getAll()).filter(e => (e.play_category || 'General') !== 'General');
+    renderPlaybook();
+  } catch (err) {
+    document.getElementById('pb-entries-list').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function filterPlaybook(filter, filterType, chip) {
+  pbCurrentCatFilter = filter;
+  document.querySelectorAll('#pb-filters .filter-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  renderPlaybook();
+}
+
+function renderPlaybook() {
+  const el = document.getElementById('pb-entries-list');
+  const q = (document.getElementById('pb-search')?.value || '').toLowerCase().trim();
+  let list = pbAllEntries.filter(e => (e.play_category || 'General') !== 'General');
+
+  if (q) list = list.filter(e => e.title.toLowerCase().includes(q));
+
+  if (pbCurrentCatFilter === 'pinned') {
+    list = list.filter(e => e.pinned);
+  } else if (pbCurrentCatFilter !== 'all') {
+    list = list.filter(e => (e.play_category || 'General') === pbCurrentCatFilter);
+  }
+
+  document.getElementById('pb-count').textContent = `${list.length} entr${list.length !== 1 ? 'ies' : 'y'}`;
+
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📚</div><p>${pbCurrentCatFilter === 'all' && !q ? 'No playbook entries yet. Add your first one above.' : 'No entries match.'}</p></div>`;
+    return;
+  }
+
+  if (pbCurrentCatFilter !== 'all' || q) {
+    el.innerHTML = `<div class="pb-card-grid">${list.map(e => buildPbCard(e, true)).join('')}</div>`;
+    return;
+  }
+
+  const CAT_ORDER = ['Run Plays', 'Pass Plays', '7-on-7 Plays', 'Game Plans'];
+  const CAT_ICONS = { 'Run Plays':'🏃', 'Pass Plays':'🎯', '7-on-7 Plays':'7️⃣', 'Game Plans':'📋' };
+  const CAT_COLORS = {
+    'Run Plays': 'var(--accent-green)',
+    'Pass Plays': 'var(--accent-blue)',
+    '7-on-7 Plays': 'var(--accent-gold)',
+    'Game Plans': '#a855f7',
+  };
+
+  const pinned = list.filter(e => e.pinned);
+  const sections = [];
+
+  if (pinned.length) {
+    sections.push({ label: 'Pinned Plays', icon: '📌', color: 'var(--accent-gold)', items: pinned });
+  }
+
+  for (const cat of CAT_ORDER) {
+    const items = list.filter(e => !e.pinned && (e.play_category || 'General') === cat);
+    if (items.length) sections.push({ label: cat, icon: CAT_ICONS[cat], color: CAT_COLORS[cat], items });
+  }
+
+  el.innerHTML = sections.map(s => `
+    <div class="pb-section">
+      <div class="pb-section-header">
+        <span class="pb-section-icon">${s.icon}</span>
+        <h3 style="color:${s.color}">${s.label}</h3>
+        <span class="pb-section-count">${s.items.length}</span>
+      </div>
+      <div class="pb-card-grid">${s.items.map(e => buildPbCard(e, true)).join('')}</div>
+    </div>
+  `).join('');
+}
+
+function buildPbCard(e, isCoach) {
+  const iconMap = { image:'🖼️', pdf:'📄', video:'🎬', doc:'📝', file:'📎' };
+  const fileIcon = e.file_category ? (iconMap[e.file_category] || '📎') : '📢';
+  const fileUrl = e.file_category ? `/api/playbook/file/${e.id}` : null;
+
+  let thumbHtml = `<div class="pb-thumb-icon">${fileIcon}</div>`;
+  if (e.file_category === 'image' && fileUrl) {
+    thumbHtml = `<img src="${fileUrl}" alt="${e.title}" loading="lazy" onerror="this.style.display='none'">`;
+  } else if (e.file_category === 'pdf') {
+    thumbHtml = `<div class="pb-thumb-icon">📄</div>`;
+  } else if (e.file_category === 'video') {
+    thumbHtml = `<div class="pb-thumb-icon">🎬</div>`;
+  }
+
+  const catSlug = (e.play_category || 'General').toLowerCase().replace(/[^a-z]/g, '-').replace(/-+/g, '-');
+  const canOpen = !!fileUrl;
+  const clickAttr = canOpen ? `onclick="openPbViewer(${e.id})"` : '';
+
+  const isOwn = isCoach && e.coach_name === user.username;
+
+  return `
+    <div class="pb-card ${e.pinned ? 'pinned' : ''}" id="pb-card-${e.id}">
+      <div class="pb-card-thumb" ${clickAttr} style="${canOpen ? 'cursor:pointer;' : ''}">
+        ${thumbHtml}
+        ${e.pinned ? '<span class="pb-pin-badge">📌 Pinned</span>' : ''}
+        ${canOpen ? '<div class="pb-thumb-overlay"></div>' : ''}
+      </div>
+      <div class="pb-card-body" ${clickAttr} style="${canOpen ? 'cursor:pointer;' : ''}">
+        <div class="pb-card-title">${e.title}</div>
+        <div class="pb-card-meta">
+          <span class="play-cat-badge ${catSlug}">${e.play_category || 'General'}</span>
+          ${e.week_label ? `<span class="week-badge">${e.week_label}</span>` : ''}
+          <span>${formatDate(e.created_at)}</span>
+        </div>
+        ${e.description ? `<div class="pb-card-desc">${e.description}</div>` : ''}
+      </div>
+      <div class="pb-card-footer" onclick="event.stopPropagation()">
+        ${e.file_category ? `<a href="/api/playbook/download/${e.id}" class="btn btn-secondary btn-sm" download style="font-size:12px;">⬇️ Download</a>` : ''}
+        ${isOwn ? `
+          <button class="pb-pin-btn ${e.pinned ? 'pinned' : ''}" onclick="togglePbPin(${e.id},this)" title="${e.pinned ? 'Unpin' : 'Pin'}">
+            📌 ${e.pinned ? 'Unpin' : 'Pin'}
+          </button>
+          <button class="btn btn-sm" style="margin-left:auto;color:var(--accent);border:1px solid rgba(230,57,70,0.3);background:none;font-size:12px;" onclick="deletePlaybookEntry(${e.id},this)">Delete</button>
+        ` : ''}
+      </div>
+    </div>`;
+}
+
+function formatFileSize(bytes) {
+  if (!bytes) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024*1024) return `${(bytes/1024).toFixed(1)} KB`;
+  return `${(bytes/(1024*1024)).toFixed(1)} MB`;
+}
+
+// ── File selection ────────────────────────────────────────────────
+function onFileSelected(input) {
+  const file = input.files[0];
+  if (!file) { clearFile(); return; }
+  const dz = document.getElementById('pb-dropzone');
+  dz.classList.add('has-file');
+  const infoEl = document.getElementById('pb-file-info');
+  infoEl.style.display = 'flex';
+  document.getElementById('pb-file-name').textContent = file.name;
+  document.getElementById('pb-file-size').textContent = formatFileSize(file.size);
+  document.getElementById('pb-file-icon').textContent = getFileIcon(file.type);
+}
+
+function clearFile() {
+  document.getElementById('pb-file').value = '';
+  document.getElementById('pb-file-info').style.display = 'none';
+  document.getElementById('pb-dropzone').classList.remove('has-file');
+}
+
+function getFileIcon(mime) {
+  if (mime.startsWith('image/')) return '🖼️';
+  if (mime === 'application/pdf') return '📄';
+  if (mime.startsWith('video/')) return '🎬';
+  if (mime.includes('word') || mime.includes('presentation') || mime.includes('powerpoint')) return '📝';
+  return '📎';
+}
+
+// Drag and drop
+const dz = document.getElementById('pb-dropzone');
+if (dz) {
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      const input = document.getElementById('pb-file');
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      onFileSelected(input);
+    }
+  });
+}
+const instDz = document.getElementById('inst-dropzone');
+if (instDz) {
+  instDz.addEventListener('dragover', e => { e.preventDefault(); instDz.classList.add('dragover'); });
+  instDz.addEventListener('dragleave', () => instDz.classList.remove('dragover'));
+  instDz.addEventListener('drop', e => {
+    e.preventDefault();
+    instDz.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      const input = document.getElementById('inst-file');
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      onInstFileSelected(input);
+    }
+  });
+}
+
+// ── Upload ────────────────────────────────────────────────────────
+function pbCategoryChange(sel) {
+  const custom = document.getElementById('pb-category-custom');
+  custom.style.display = sel.value === '__custom__' ? 'block' : 'none';
+  if (sel.value === '__custom__') custom.focus();
+}
+
+function getPbCategory() {
+  const sel = document.getElementById('pb-category-select');
+  if (sel.value === '__custom__') {
+    return document.getElementById('pb-category-custom').value.trim() || 'General';
+  }
+  return sel.value;
+}
+
+async function uploadPlaybookEntry() {
+  const title = document.getElementById('pb-title').value.trim();
+  if (!title) { showAlert('pb-alert', 'Title is required.', 'error'); return; }
+
+  const btn = document.getElementById('btn-pb-upload');
+  btnState(btn, 'loading', 'Uploading...');
+
+  const formData = new FormData();
+  formData.append('title', title);
+  formData.append('description', document.getElementById('pb-desc').value.trim());
+  formData.append('week_label', document.getElementById('pb-week').value.trim());
+  formData.append('pinned', document.getElementById('pb-pinned').checked ? '1' : '0');
+  formData.append('play_category', getPbCategory());
+
+  const fileInput = document.getElementById('pb-file');
+  const hasFile = !!fileInput.files[0];
+  let ticker = null;
+
+  if (hasFile) {
+    formData.append('file', fileInput.files[0]);
+    const prog = document.getElementById('pb-progress');
+    const bar  = document.getElementById('pb-progress-bar');
+    prog.style.display = 'block';
+    let pct = 0;
+    ticker = setInterval(() => { pct = Math.min(pct + 8, 85); bar.style.width = pct + '%'; }, 150);
+  }
+
+  try {
+    const entry = await Playbook.upload(formData);
+
+    if (ticker) {
+      clearInterval(ticker);
+      const bar = document.getElementById('pb-progress-bar');
+      bar.style.width = '100%';
+      setTimeout(() => { document.getElementById('pb-progress').style.display = 'none'; bar.style.width = '0%'; }, 500);
+    }
+
+    pbAllEntries.unshift(entry);
+    resetPbForm();
+    renderPlaybook();
+    btnState(btn, 'success', 'Posted!');
+    showAlert('pb-alert', hasFile ? 'Entry posted to install!' : 'Note posted to install!', 'success');
+  } catch (err) {
+    if (ticker) { clearInterval(ticker); document.getElementById('pb-progress').style.display = 'none'; }
+    btnState(btn, 'error', '✖ Error — try again');
+    showAlert('pb-alert', err.message, 'error');
+  }
+}
+
+function resetPbForm() {
+  document.getElementById('pb-title').value = '';
+  document.getElementById('pb-desc').value = '';
+  document.getElementById('pb-week').value = '';
+  document.getElementById('pb-category-select').value = 'Run Plays';
+  document.getElementById('pb-category-custom').style.display = 'none';
+  document.getElementById('pb-category-custom').value = '';
+  document.getElementById('pb-pinned').checked = false;
+  clearFile();
+}
+
+async function deletePlaybookEntry(id, btn) {
+  if (!confirm('Delete this install entry and its file?')) return;
+  btn.disabled = true;
+  try {
+    await Playbook.delete(id);
+    pbAllEntries = pbAllEntries.filter(e => e.id !== id);
+    renderPlaybook();
+  } catch (err) { alert(err.message); btn.disabled = false; }
+}
+
+// ── Installs Panel ───────────────────────────────────────────────
+
+async function loadInstalls() {
+  panelLoaded['installs'] = true;
+  document.getElementById('inst-entries-list').innerHTML = '<div class="loading"><div class="spinner"></div> Loading installs...</div>';
+  try {
+    installEntries = (await Playbook.getAll()).filter(e => (e.play_category || 'General') === 'General');
+    renderInstalls();
+  } catch (err) {
+    document.getElementById('inst-entries-list').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function filterInstalls(filter, chip) {
+  instCurrentFilter = filter;
+  document.querySelectorAll('#inst-filters .filter-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  renderInstalls();
+}
+
+function renderInstalls() {
+  const el = document.getElementById('inst-entries-list');
+  const q = (document.getElementById('inst-search')?.value || '').toLowerCase().trim();
+  let list = installEntries;
+  if (q) list = list.filter(e => e.title.toLowerCase().includes(q));
+  if (instCurrentFilter === 'pinned') list = list.filter(e => e.pinned);
+  document.getElementById('inst-count').textContent = `${list.length} entr${list.length !== 1 ? 'ies' : 'y'}`;
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🛠️</div><p>${!q && instCurrentFilter === 'all' ? 'No install materials yet. Add your first one above.' : 'No entries match.'}</p></div>`;
+    return;
+  }
+  const pinned = list.filter(e => e.pinned);
+  const rest   = list.filter(e => !e.pinned);
+  const sections = [];
+  if (pinned.length) sections.push({ label: 'Pinned', icon: '📌', color: 'var(--accent-gold)', items: pinned });
+  if (rest.length)   sections.push({ label: 'All Installs', icon: '🛠️', color: 'var(--text-muted)', items: rest });
+  el.innerHTML = sections.map(s => `
+    <div class="pb-section">
+      <div class="pb-section-header">
+        <span class="pb-section-icon">${s.icon}</span>
+        <h3 style="color:${s.color}">${s.label}</h3>
+        <span class="pb-section-count">${s.items.length}</span>
+      </div>
+      <div class="pb-card-grid">${s.items.map(e => buildInstallCard(e)).join('')}</div>
+    </div>
+  `).join('');
+}
+
+function buildInstallCard(e) {
+  const iconMap = { image:'🖼️', pdf:'📄', video:'🎬', doc:'📝', file:'📎' };
+  const fileIcon = e.file_category ? (iconMap[e.file_category] || '📎') : '📢';
+  const fileUrl = e.file_category ? `/api/playbook/file/${e.id}` : null;
+  let thumbHtml = `<div class="pb-thumb-icon">${fileIcon}</div>`;
+  if (e.file_category === 'image' && fileUrl) {
+    thumbHtml = `<img src="${fileUrl}" alt="${e.title}" loading="lazy" onerror="this.style.display='none'">`;
+  }
+  const canOpen = !!fileUrl;
+  const clickAttr = canOpen ? `onclick="openInstViewer(${e.id})"` : '';
+  const isOwn = e.coach_name === user.username;
+  return `
+    <div class="pb-card ${e.pinned ? 'pinned' : ''}" id="inst-card-${e.id}">
+      <div class="pb-card-thumb" ${clickAttr} style="${canOpen ? 'cursor:pointer;' : ''}">
+        ${thumbHtml}
+        ${e.pinned ? '<span class="pb-pin-badge">📌 Pinned</span>' : ''}
+        ${canOpen ? '<div class="pb-thumb-overlay"></div>' : ''}
+      </div>
+      <div class="pb-card-body" ${clickAttr} style="${canOpen ? 'cursor:pointer;' : ''}">
+        <div class="pb-card-title">${e.title}</div>
+        <div class="pb-card-meta">
+          ${e.week_label ? `<span class="week-badge">${e.week_label}</span>` : ''}
+          <span>${formatDate(e.created_at)}</span>
+        </div>
+        ${e.description ? `<div class="pb-card-desc">${e.description}</div>` : ''}
+      </div>
+      <div class="pb-card-footer" onclick="event.stopPropagation()">
+        ${e.file_category ? `<a href="/api/playbook/download/${e.id}" class="btn btn-secondary btn-sm" download style="font-size:12px;">⬇️ Download</a>` : ''}
+        ${isOwn ? `
+          <button class="pb-pin-btn ${e.pinned ? 'pinned' : ''}" onclick="toggleInstPin(${e.id},this)">📌 ${e.pinned ? 'Unpin' : 'Pin'}</button>
+          <button class="btn btn-sm" style="margin-left:auto;color:var(--accent);border:1px solid rgba(230,57,70,0.3);background:none;font-size:12px;" onclick="deleteInstallEntry(${e.id},this)">Delete</button>
+        ` : ''}
+      </div>
+    </div>`;
+}
+
+function openInstViewer(id) {
+  const e = installEntries.find(x => x.id === id);
+  if (!e || !e.file_category) return;
+  const fileUrl = `/api/playbook/file/${id}`;
+  const dlUrl   = `/api/playbook/download/${id}`;
+  let contentHtml = '';
+  if (e.file_category === 'image') {
+    contentHtml = `<img id="inst-viewer-img" src="${fileUrl}" alt="${e.title}" style="transform:scale(1);transition:transform 0.2s;transform-origin:top center;max-width:100%;height:auto;">`;
+  } else if (e.file_category === 'pdf') {
+    contentHtml = `<embed src="${fileUrl}#toolbar=1&navpanes=0&scrollbar=1" type="application/pdf" style="width:100%;min-height:calc(100vh - 80px);border:none;">`;
+  } else if (e.file_category === 'video') {
+    contentHtml = `<video controls autoplay style="max-width:100%;max-height:calc(100vh - 80px);border-radius:6px;"><source src="${fileUrl}" type="${e.file_type}">Your browser does not support video.</video>`;
+  }
+  const isImg = e.file_category === 'image';
+  let _zoom = 1;
+  const overlay = document.createElement('div');
+  overlay.className = 'pb-viewer-overlay';
+  overlay.id = 'inst-viewer';
+  overlay.innerHTML = `
+    <div class="pb-viewer-toolbar">
+      <span class="pb-viewer-toolbar-title">${e.title}</span>
+      ${isImg ? `<div class="pb-zoom-controls"><button class="pb-viewer-btn" id="inst-zoom-out">−</button><span class="pb-zoom-level" id="inst-zoom-label">100%</span><button class="pb-viewer-btn" id="inst-zoom-in">+</button></div>` : ''}
+      <a href="${dlUrl}" class="pb-viewer-btn" download>⬇️ Download</a>
+      <button class="pb-viewer-btn close-btn" onclick="document.getElementById('inst-viewer').remove();document.body.style.overflow=''">✕ Close</button>
+    </div>
+    <div class="pb-viewer-content">${contentHtml}</div>`;
+  if (isImg) {
+    overlay.querySelector('#inst-zoom-in').onclick  = () => { _zoom = Math.min(4,_zoom+0.25); overlay.querySelector('#inst-viewer-img').style.transform=`scale(${_zoom})`; overlay.querySelector('#inst-zoom-label').textContent=Math.round(_zoom*100)+'%'; };
+    overlay.querySelector('#inst-zoom-out').onclick = () => { _zoom = Math.max(0.25,_zoom-0.25); overlay.querySelector('#inst-viewer-img').style.transform=`scale(${_zoom})`; overlay.querySelector('#inst-zoom-label').textContent=Math.round(_zoom*100)+'%'; };
+  }
+  overlay.addEventListener('keydown', ev => { if (ev.key === 'Escape') { overlay.remove(); document.body.style.overflow=''; } });
+  document.body.appendChild(overlay);
+  document.body.style.overflow = 'hidden';
+}
+
+async function toggleInstPin(id, btn) {
+  btn.disabled = true;
+  try {
+    const res = await Playbook.togglePin(id);
+    const entry = installEntries.find(e => e.id === id);
+    if (entry) entry.pinned = res.pinned;
+    renderInstalls();
+  } catch (err) { alert(err.message); btn.disabled = false; }
+}
+
+async function deleteInstallEntry(id, btn) {
+  if (!confirm('Delete this install entry and its file?')) return;
+  btn.disabled = true;
+  try {
+    await Playbook.delete(id);
+    installEntries = installEntries.filter(e => e.id !== id);
+    renderInstalls();
+  } catch (err) { alert(err.message); btn.disabled = false; }
+}
+
+function onInstFileSelected(input) {
+  const file = input.files[0];
+  if (!file) { clearInstFile(); return; }
+  document.getElementById('inst-dropzone').classList.add('has-file');
+  document.getElementById('inst-file-info').style.display = 'flex';
+  document.getElementById('inst-file-name').textContent = file.name;
+  document.getElementById('inst-file-size').textContent = formatFileSize(file.size);
+  document.getElementById('inst-file-icon').textContent = getFileIcon(file.type);
+}
+
+function clearInstFile() {
+  document.getElementById('inst-file').value = '';
+  document.getElementById('inst-file-info').style.display = 'none';
+  document.getElementById('inst-dropzone').classList.remove('has-file');
+}
+
+function resetInstForm() {
+  document.getElementById('inst-title').value = '';
+  document.getElementById('inst-desc').value = '';
+  document.getElementById('inst-week').value = '';
+  document.getElementById('inst-pinned').checked = false;
+  clearInstFile();
+}
+
+async function uploadInstallEntry() {
+  const title = document.getElementById('inst-title').value.trim();
+  if (!title) { showAlert('inst-alert', 'Title is required.', 'error'); return; }
+  const btn = document.getElementById('btn-inst-upload');
+  btnState(btn, 'loading', 'Uploading...');
+  const formData = new FormData();
+  formData.append('title', title);
+  formData.append('description', document.getElementById('inst-desc').value.trim());
+  formData.append('week_label', document.getElementById('inst-week').value.trim());
+  formData.append('pinned', document.getElementById('inst-pinned').checked ? '1' : '0');
+  formData.append('play_category', 'General');
+  const fileInput = document.getElementById('inst-file');
+  const hasFile = !!fileInput.files[0];
+  let ticker = null;
+  if (hasFile) {
+    formData.append('file', fileInput.files[0]);
+    const prog = document.getElementById('inst-progress');
+    const bar  = document.getElementById('inst-progress-bar');
+    prog.style.display = 'block';
+    let pct = 0;
+    ticker = setInterval(() => { pct = Math.min(pct + 8, 85); bar.style.width = pct + '%'; }, 150);
+  }
+  try {
+    const entry = await Playbook.upload(formData);
+    if (ticker) { clearInterval(ticker); document.getElementById('inst-progress-bar').style.width='100%'; setTimeout(()=>{ document.getElementById('inst-progress').style.display='none'; document.getElementById('inst-progress-bar').style.width='0%'; },500); }
+    installEntries.unshift(entry);
+    resetInstForm();
+    renderInstalls();
+    btnState(btn, 'success', 'Posted!');
+    showAlert('inst-alert', 'Install posted!', 'success');
+  } catch (err) {
+    if (ticker) { clearInterval(ticker); document.getElementById('inst-progress').style.display='none'; }
+    btnState(btn, 'error', '✖ Error — try again');
+    showAlert('inst-alert', err.message, 'error');
+  }
+}
+
+async function togglePbPin(id, btn) {
+  btn.disabled = true;
+  try {
+    const res = await Playbook.togglePin(id);
+    const entry = pbAllEntries.find(e => e.id === id);
+    if (entry) entry.pinned = res.pinned;
+    renderPlaybook();
+  } catch (err) { alert(err.message); btn.disabled = false; }
+}
+
+let _pbViewerZoom = 1;
+
+function openPbViewer(id) {
+  const e = pbAllEntries.find(x => x.id === id);
+  if (!e || !e.file_category) return;
+  _pbViewerZoom = 1;
+
+  const fileUrl = `/api/playbook/file/${id}`;
+  const dlUrl   = `/api/playbook/download/${id}`;
+
+  let contentHtml = '';
+  if (e.file_category === 'image') {
+    contentHtml = `<img id="pb-viewer-img" src="${fileUrl}" alt="${e.title}" style="transform:scale(1);transition:transform 0.2s;transform-origin:top center;max-width:100%;height:auto;">`;
+  } else if (e.file_category === 'pdf') {
+    contentHtml = `<embed src="${fileUrl}#toolbar=1&navpanes=0&scrollbar=1" type="application/pdf" style="width:100%;min-height:calc(100vh - 80px);border:none;">`;
+  } else if (e.file_category === 'video') {
+    contentHtml = `<video controls autoplay style="max-width:100%;max-height:calc(100vh - 80px);border-radius:6px;"><source src="${fileUrl}" type="${e.file_type}">Your browser does not support video.</video>`;
+  }
+
+  const isImg = e.file_category === 'image';
+  const zoomControls = isImg ? `
+    <div class="pb-zoom-controls">
+      <button class="pb-viewer-btn" onclick="pbZoom(-0.25)">−</button>
+      <span class="pb-zoom-level" id="pb-zoom-label">100%</span>
+      <button class="pb-viewer-btn" onclick="pbZoom(0.25)">+</button>
+    </div>` : '';
+
+  const overlay = document.createElement('div');
+  overlay.className = 'pb-viewer-overlay';
+  overlay.id = 'pb-viewer';
+  overlay.innerHTML = `
+    <div class="pb-viewer-toolbar">
+      <span class="pb-viewer-toolbar-title">${e.title}</span>
+      ${zoomControls}
+      <a href="${dlUrl}" class="pb-viewer-btn" download>⬇️ Download</a>
+      <button class="pb-viewer-btn close-btn" onclick="closePbViewer()">✕ Close</button>
+    </div>
+    <div class="pb-viewer-content" id="pb-viewer-content">${contentHtml}</div>`;
+
+  overlay.addEventListener('keydown', ev => { if (ev.key === 'Escape') closePbViewer(); });
+  document.body.appendChild(overlay);
+  document.body.style.overflow = 'hidden';
+  overlay.focus();
+}
+
+function closePbViewer() {
+  const v = document.getElementById('pb-viewer');
+  if (v) v.remove();
+  document.body.style.overflow = '';
+}
+
+function pbZoom(delta) {
+  _pbViewerZoom = Math.max(0.25, Math.min(4, _pbViewerZoom + delta));
+  const img = document.getElementById('pb-viewer-img');
+  if (img) img.style.transform = `scale(${_pbViewerZoom})`;
+  const lbl = document.getElementById('pb-zoom-label');
+  if (lbl) lbl.textContent = `${Math.round(_pbViewerZoom * 100)}%`;
+}
+
+// ── Lightbox ──────────────────────────────────────────────────────
+function openLightbox(src, alt) {
+  const lb = document.createElement('div');
+  lb.className = 'lightbox';
+  lb.innerHTML = `<button class="lightbox-close" onclick="this.parentElement.remove()">✕</button><img src="${src}" alt="${alt}">`;
+  lb.addEventListener('click', e => { if (e.target === lb) lb.remove(); });
+  document.body.appendChild(lb);
+}
+
+// ── Boot ──────────────────────────────────────────────────────────
+// Load ungraded count for sidebar badge on every page load
+Assignments.getUngradedCount().then(map => {
+  const total = Object.values(map || {}).reduce((s,n) => s+n, 0);
+  updateUngradedBadge(total);
+}).catch(() => {});
+
+// Restore last active panel (URL param takes priority)
+const urlCoachPanel = new URLSearchParams(location.search).get('panel');
+const savedCoachPanel = urlCoachPanel || localStorage.getItem(COACH_PANEL_KEY) || 'feed';
+showPanel(savedCoachPanel);
+
+// Intercept top-nav panel links so they switch panels without a full page reload
+document.getElementById('nav').addEventListener('click', e => {
+  const a = e.target.closest('a[href*="?panel="]');
+  if (!a) return;
+  const targetUrl = new URL(a.href, location.origin);
+  if (targetUrl.pathname !== location.pathname) return; // different page — let it navigate
+  e.preventDefault();
+  const panel = targetUrl.searchParams.get('panel');
+  if (panel) showPanel(panel);
+});
+</script>
+</body>
+</html>

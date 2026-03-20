@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PlayIQ — Football Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { corePlugins: { preflight: false } }</script>
+</head>
+<body>
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <span class="icon">🏈</span>
+      <h1>PlayIQ</h1>
+      <p>Football Intelligence Platform</p>
+    </div>
+
+    <div id="alert-area"></div>
+
+    <form id="login-form">
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" id="username" class="form-input" placeholder="Enter your username" autocomplete="username" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="password" class="form-input" placeholder="Enter your password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;justify-content:center;" id="login-btn">
+        Sign In
+      </button>
+    </form>
+
+    <div class="demo-accounts">
+      <h4>Demo Accounts — click to fill</h4>
+      <div class="demo-item" onclick="fill('coach_smith','coach123')">
+        <span>👨‍💼 Coach Smith</span><span class="demo-creds">coach_smith / coach123</span>
+      </div>
+      <div class="demo-item" onclick="fill('coach_johnson','coach123')">
+        <span>👨‍💼 Coach Johnson</span><span class="demo-creds">coach_johnson / coach123</span>
+      </div>
+      <div class="demo-item" onclick="fill('qb_mahomes','player123')">
+        <span>🏈 QB Mahomes</span><span class="demo-creds">qb_mahomes / player123</span>
+      </div>
+      <div class="demo-item" onclick="fill('wr_hill','player123')">
+        <span>⚡ WR Hill</span><span class="demo-creds">wr_hill / player123</span>
+      </div>
+      <div class="demo-item" onclick="fill('te_kelce','player123')">
+        <span>🎯 TE Kelce</span><span class="demo-creds">te_kelce / player123</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+  // Redirect if already logged in
+  const existing = getUser();
+  if (getToken() && existing) {
+    window.location.href = existing.role === 'coach' ? '/coach-dashboard.html' : '/player-dashboard.html';
+  }
+
+  function fill(u, p) {
+    document.getElementById('username').value = u;
+    document.getElementById('password').value = p;
+  }
+
+  document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('login-btn');
+    const alertArea = document.getElementById('alert-area');
+    btn.disabled = true; btn.textContent = 'Signing in...';
+    try {
+      const data = await Auth.login(
+        document.getElementById('username').value.trim(),
+        document.getElementById('password').value
+      );
+      window.location.href = data.user.role === 'coach' ? '/coach-dashboard.html' : '/player-dashboard.html';
+    } catch (err) {
+      showAlert(alertArea, err.message || 'Invalid credentials', 'error');
+      btn.disabled = false; btn.textContent = 'Sign In';
+    }
+  });
+</script>
+</body>
+</html>
