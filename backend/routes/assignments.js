@@ -118,20 +118,27 @@ router.get('/quizzes', authenticateToken, (req, res) => {
     return res.json(quizzes);
   }
 
-  // Player: get all quizzes assigned to them (via null player_id or their specific id)
+  // Player: get quizzes assigned to them, scoped to their coach
+  const playerRow = db.prepare('SELECT coach_id FROM users WHERE id=?').get(req.user.id);
+  const playerCoachId = playerRow?.coach_id;
   const quizzes = db.prepare(`
     SELECT DISTINCT q.*,
       u.username as coach_name,
       (SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = q.id) as question_count,
       (SELECT id FROM submissions WHERE quiz_id = q.id AND player_id = ?) as submission_id,
       (SELECT percentage FROM submissions WHERE quiz_id = q.id AND player_id = ?) as my_score,
-      (SELECT COUNT(*) FROM submissions WHERE quiz_id = q.id AND player_id = ?) as attempt_count
+      (SELECT COUNT(*) FROM submissions WHERE quiz_id = q.id AND player_id = ?) as attempt_count,
+      (SELECT COUNT(*) FROM submission_answers sa
+       JOIN submissions s ON sa.submission_id = s.id
+       WHERE s.quiz_id = q.id AND s.player_id = ? AND sa.manual_grade IS NULL
+         AND sa.selected_answer IN ('MANUAL')) as pending_manual
     FROM quizzes q
     JOIN assignments a ON a.quiz_id = q.id
     JOIN users u ON q.coach_id = u.id
-    WHERE a.player_id IS NULL OR a.player_id = ?
+    WHERE (a.player_id IS NULL OR a.player_id = ?)
+      ${playerCoachId ? `AND q.coach_id = ${playerCoachId}` : ''}
     ORDER BY q.created_at DESC
-  `).all(req.user.id, req.user.id, req.user.id, req.user.id);
+  `).all(req.user.id, req.user.id, req.user.id, req.user.id, req.user.id);
   res.json(quizzes);
 });
 

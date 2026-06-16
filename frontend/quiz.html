@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quiz — PlayIQ</title>
+  <title>Quiz — PlayRecall</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap">
@@ -12,7 +12,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { corePlugins: { preflight: false } }</script>
 </head>
-<body class="bg-gray-50 antialiased">
+<body class="bg-gray-100 antialiased">
 <nav id="nav"></nav>
 
 <div class="page-container" style="max-width:800px;">
@@ -20,7 +20,7 @@
   <!-- Setup Screen -->
   <div id="setup-screen">
     <div class="page-header">
-      <h1>🎯 Take a Quiz</h1>
+      <h1><i class="fa-solid fa-circle-question" style="color:var(--green);margin-right:8px;"></i>Take a Quiz</h1>
       <p>Test your football knowledge and earn your ranking.</p>
     </div>
 
@@ -55,7 +55,7 @@
     <div style="margin-top:32px;">
       <h2 style="font-size:16px;font-weight:700;margin-bottom:16px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;">Recent Quizzes</h2>
       <div class="card" id="history-section">
-        <div class="loading"><div class="spinner"></div> Loading history...</div>
+        <div style="display:flex;flex-direction:column;gap:8px;padding:4px 0"><div class="skel skel-table-row"></div><div class="skel skel-table-row" style="width:85%"></div><div class="skel skel-table-row" style="width:92%"></div></div>
       </div>
     </div>
   </div>
@@ -95,7 +95,7 @@
       <div style="display:flex;gap:12px;justify-content:center;margin-top:32px;flex-wrap:wrap;">
         <button class="btn btn-primary" onclick="startQuiz()">Retake Quiz</button>
         <button class="btn btn-secondary" onclick="showSetup()">New Quiz</button>
-        <a href="/leaderboard.html" class="btn btn-gold">View Leaderboard 🏆</a>
+        <a href="/leaderboard.html" class="btn btn-gold"><i class="fa-solid fa-trophy" style="margin-right:6px;"></i>View Leaderboard</a>
       </div>
     </div>
 
@@ -106,7 +106,7 @@
   </div>
 </div>
 
-<script src="/js/api.js"></script>
+<script src="/js/api.js?v=4"></script>
 <script>
   if (!requireAuth()) throw new Error('Not authenticated');
   setupNav();
@@ -122,7 +122,7 @@
     try {
       const history = await Quiz.getHistory();
       if (!history || history.length === 0) {
-        el.innerHTML = '<div class="empty-state"><div class="empty-icon">🎯</div><p>No quizzes yet. Take your first one!</p></div>';
+        el.innerHTML = '<div class="empty-state"><i class="fa-solid fa-circle-question"></i><p>No quizzes yet. Take your first one!</p></div>';
         return;
       }
       el.innerHTML = `
@@ -182,7 +182,7 @@
     document.getElementById('q-score-live').textContent = `Score: ${correct}/${currentIndex}`;
     document.getElementById('q-progress').style.width = `${(currentIndex / total) * 100}%`;
     document.getElementById('btn-next').disabled = true;
-    document.getElementById('btn-next').textContent = currentIndex === total - 1 ? 'Finish Quiz ✓' : 'Next Question →';
+    document.getElementById('btn-next').textContent = currentIndex === total - 1 ? 'Finish Quiz' : 'Next Question →';
     selectedAnswer = null;
 
     const options = [
@@ -275,7 +275,7 @@
         <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
           <span style="font-size:12px;color:var(--text-muted);">Q${i+1}</span>
           <span style="font-size:12px;font-weight:700;color:${r.is_correct ? 'var(--accent-green)' : 'var(--accent)'};">
-            ${r.is_correct ? '✓ Correct' : '✗ Incorrect'}
+            ${r.is_correct ? '<i class="fa-solid fa-check"></i> Correct' : '<i class="fa-solid fa-xmark"></i> Incorrect'}
           </span>
         </div>
         <div style="font-size:15px;font-weight:600;margin-bottom:10px;">${r.question}</div>
@@ -286,12 +286,12 @@
   }
 
   function getMessage(pct) {
-    if (pct === 100) return '🏆 Perfect score! You\'re an elite football mind!';
-    if (pct >= 90) return '🌟 Outstanding! You really know your football!';
-    if (pct >= 80) return '💪 Great job! Strong football IQ!';
-    if (pct >= 70) return '👍 Good work! Keep studying the playbook!';
-    if (pct >= 60) return '📚 Not bad! Review the study page and try again.';
-    return '🏈 Keep practicing! Check the Study page and come back!';
+    if (pct === 100) return 'Perfect score! You\'re an elite football mind!';
+    if (pct >= 90) return 'Outstanding! You really know your football!';
+    if (pct >= 80) return 'Great job! Strong football IQ!';
+    if (pct >= 70) return 'Good work! Keep studying the playbook!';
+    if (pct >= 60) return 'Not bad! Review the study page and try again.';
+    return 'Keep practicing! Check the Study page and come back!';
   }
 
   function quitQuiz() {

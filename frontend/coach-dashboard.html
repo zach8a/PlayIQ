@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Coach Dashboard — PlayIQ</title>
+  <title>Coach Dashboard — PlayRecall</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap">
@@ -12,53 +12,66 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { corePlugins: { preflight: false } }</script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Firebase SDKs (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+  <script src="/js/firebase-config.js"></script>
 </head>
-<body class="bg-gray-50 antialiased">
+<body class="bg-gray-100 antialiased">
 <nav id="nav" class="shadow-sm"></nav>
-
 <div class="app-layout">
-  <!-- Sidebar -->
   <aside class="sidebar shadow-sm">
     <div class="sidebar-section">
-      <div class="sidebar-label">Coach Tools</div>
-      <button class="sidebar-link" data-panel="overview" onclick="showPanel('overview',this)">
-        <i class="fa-solid fa-chart-line sidebar-icon"></i> Overview
-      </button>
-      <button class="sidebar-link" data-panel="posts" onclick="showPanel('posts',this)">
-        <i class="fa-solid fa-bullhorn sidebar-icon"></i> Posts
-      </button>
-      <button class="sidebar-link" data-panel="assigned-quizzes" onclick="showPanel('assigned-quizzes',this)">
-        <i class="fa-solid fa-clipboard-list sidebar-icon"></i> Assigned Quizzes
-        <span id="badge-ungraded" class="notif-badge"></span>
-      </button>
-      <button class="sidebar-link" data-panel="player-progress" onclick="showPanel('player-progress',this)">
-        <i class="fa-solid fa-users sidebar-icon"></i> Player Progress
-      </button>
+      <div class="section-title">Coach Tools</div>
+      <button class="sidebar-link" data-panel="feed" onclick="showPanel('feed')"><i class="fa-solid fa-chart-line sidebar-icon"></i> Overview</button>
+      <button class="sidebar-link" data-panel="posts" onclick="showPanel('posts')"><i class="fa-solid fa-bullhorn sidebar-icon"></i> Posts</button>
+      <button class="sidebar-link" data-panel="assigned-quizzes" onclick="showPanel('assigned-quizzes')"><i class="fa-solid fa-clipboard sidebar-icon"></i> Assigned Quizzes<span id="badge-ungraded" class="notif-badge"></span></button>
+      <button class="sidebar-link" data-panel="player-progress" onclick="showPanel('player-progress')"><i class="fa-solid fa-users sidebar-icon"></i> Player Progress</button>
+      <button class="sidebar-link" data-panel="study" onclick="showPanel('study')"><i class="fa-solid fa-graduation-cap sidebar-icon"></i> Study</button>
     </div>
   </aside>
-
-  <main class="main-content bg-gray-50">
+  <main class="main-content bg-gray-100">
 
     <!-- HOME FEED PANEL -->
     <div id="panel-feed" class="panel-section active">
       <div class="feed-layout">
-        <div>
+        <!-- Main feed -->
+        <div class="feed-col">
           <div class="page-header">
             <h1 id="coach-greeting">Coach Dashboard</h1>
             <p>Recent announcements, install items, and team activity.</p>
           </div>
           <div id="coach-feed-posts">
-            <div class="loading"><div class="spinner"></div> Loading feed...</div>
+            <div class="post-list" style="pointer-events:none">
+              <div class="skel-post"><div class="skel-row"><div class="skel skel-avatar"></div><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div class="skel skel-line" style="width:40%"></div><div class="skel skel-line" style="width:24%;height:10px"></div></div></div><div class="skel skel-title" style="width:65%"></div><div class="skel skel-line" style="width:88%"></div><div class="skel skel-line" style="width:72%"></div></div>
+              <div class="skel-post"><div class="skel-row"><div class="skel skel-avatar"></div><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div class="skel skel-line" style="width:36%"></div><div class="skel skel-line" style="width:22%;height:10px"></div></div></div><div class="skel skel-title" style="width:72%"></div><div class="skel skel-line" style="width:90%"></div></div>
+            </div>
           </div>
         </div>
-        <div>
-          <div class="card" style="margin-bottom:16px;">
-            <h3 class="section-title">Quick Stats</h3>
+
+        <!-- Stats sidebar -->
+        <div class="stats-col">
+          <div class="card">
+            <h3 class="sidebar-card-title">Quick Stats</h3>
             <div id="coach-feed-stats"><div class="loading"><div class="spinner"></div></div></div>
           </div>
           <div class="card">
-            <h3 class="section-title">Recent Install</h3>
+            <h3 class="sidebar-card-title">Recent Installs</h3>
             <div id="coach-feed-install"><div class="loading"><div class="spinner"></div></div></div>
+          </div>
+          <div class="card">
+            <h3 class="sidebar-card-title" style="margin-bottom:10px;"><i class="fa-solid fa-key" style="color:var(--accent-blue,#2563eb);margin-right:6px;"></i>Team Code</h3>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div id="coach-team-code" style="font-size:24px;font-weight:900;letter-spacing:4px;color:var(--accent-blue,#2563eb);font-family:monospace;">------</div>
+              <button class="btn btn-secondary btn-sm" onclick="copyTeamCode()"><i class="fa-solid fa-copy"></i></button>
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Share with players to join your team</div>
+          </div>
+          <div class="card" id="engagement-goal-card">
+            <h3 class="sidebar-card-title" style="margin-bottom:14px;"><i class="fa-solid fa-fire" style="color:var(--accent-orange,#ea580c);margin-right:6px;"></i>Engagement Goal</h3>
+            <div id="engagement-goal-content"><div class="loading"><div class="spinner"></div></div></div>
           </div>
         </div>
       </div>
@@ -103,7 +116,7 @@
           <label class="form-label">Attachment (optional — image, PDF, video, doc)</label>
           <input type="file" id="post-file" accept="image/*,.pdf,.doc,.docx,.mp4,.mov,.webm" style="display:none;" onchange="onPostFileSelected(this)">
           <div class="post-attach-input" onclick="document.getElementById('post-file').click()">
-            <span>📎</span> Click to attach a file
+            <span><i class="fa-solid fa-paperclip"></i></span> Click to attach a file
           </div>
           <div id="post-file-info" style="display:none;" class="post-attach-info">
             <span id="post-file-icon" style="font-size:18px;"></span>
@@ -128,14 +141,14 @@
         <div style="display:flex;align-items:center;gap:16px;">
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;">
             <input type="checkbox" id="post-pinned" style="accent-color:var(--accent-gold);width:16px;height:16px;">
-            <span>📌 Pin this post</span>
+            <span><i class="fa-solid fa-thumbtack"></i> Pin this post</span>
           </label>
           <button class="btn btn-primary" onclick="createPost()" style="margin-left:auto;" id="btn-create-post">Publish Post</button>
         </div>
       </div>
 
       <h3 style="font-size:15px;font-weight:700;margin-bottom:14px;">Your Posts</h3>
-      <div id="posts-list"><div class="loading"><div class="spinner"></div></div></div>
+      <div id="posts-list"><div class="post-list" style="pointer-events:none"><div class="skel-post"><div class="skel-row"><div class="skel skel-avatar"></div><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div class="skel skel-line" style="width:42%"></div><div class="skel skel-line" style="width:25%;height:10px"></div></div></div><div class="skel skel-title" style="width:65%"></div><div class="skel skel-line" style="width:85%"></div></div><div class="skel-post"><div class="skel-row"><div class="skel skel-avatar"></div><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div class="skel skel-line" style="width:38%"></div><div class="skel skel-line" style="width:22%;height:10px"></div></div></div><div class="skel skel-title" style="width:70%"></div><div class="skel skel-line" style="width:90%"></div></div></div></div>
     </div>
 
     <!-- QUIZ BUILDER PANEL -->
@@ -197,7 +210,7 @@
         <div id="questions-list"></div>
 
         <div style="display:flex;gap:12px;margin-top:8px;">
-          <button class="btn btn-primary" onclick="publishQuiz()" id="btn-publish-quiz">🚀 Publish Quiz</button>
+          <button class="btn btn-primary" onclick="publishQuiz()" id="btn-publish-quiz"><i class="fa-solid fa-rocket"></i> Publish Quiz</button>
           <button class="btn btn-secondary" onclick="resetBuilder()">Clear</button>
         </div>
       </div>
@@ -249,7 +262,7 @@
             <label class="form-label">Options</label>
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;padding-top:10px;">
               <input type="checkbox" id="pb-pinned" style="accent-color:var(--accent-gold);width:16px;height:16px;">
-              <span>📌 Pin to top</span>
+              <span><i class="fa-solid fa-thumbtack"></i> Pin to top</span>
             </label>
           </div>
           <div class="form-group" style="grid-column:1/-1;">
@@ -263,7 +276,7 @@
           <label class="form-label">File (optional — images, PDF, video, Word, PowerPoint)</label>
           <div class="upload-zone" id="pb-dropzone">
             <input type="file" id="pb-file" accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.mp4,.mov,.webm,.txt" onchange="onFileSelected(this)">
-            <div class="upload-icon">📎</div>
+            <div class="upload-icon"><i class="fa-solid fa-paperclip"></i></div>
             <div class="upload-label">Click to browse or drag & drop</div>
             <div class="upload-hint">Images · PDF · Word · PowerPoint · Video · Up to 100MB</div>
           </div>
@@ -280,24 +293,24 @@
 
         <div style="display:flex;gap:10px;justify-content:flex-end;">
           <button class="btn btn-secondary" onclick="resetPbForm()">Clear</button>
-          <button class="btn btn-primary" onclick="uploadPlaybookEntry()" id="btn-pb-upload">📤 Post to Playbooks</button>
+          <button class="btn btn-primary" onclick="uploadPlaybookEntry()" id="btn-pb-upload"><i class="fa-solid fa-upload"></i> Post to Playbooks</button>
         </div>
       </div>
 
       <!-- Search + Filter bar -->
-      <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+      <div class="pb-controls">
         <div class="pb-search-bar">
           <i class="fa-solid fa-magnifying-glass pb-search-icon"></i>
-          <input type="text" id="pb-search" placeholder="Search playbooks..." oninput="renderPlaybook()">
+          <input type="text" id="pb-search" class="pb-search-input" placeholder="Search playbooks..." oninput="renderPlaybook()">
         </div>
-        <div class="playbook-filters" id="pb-filters" style="margin-bottom:0;flex-wrap:wrap;gap:6px;">
+        <div class="pb-filter-row" id="pb-filters">
           <div class="filter-chip active" data-filter="all" data-filter-type="cat" onclick="filterPlaybook('all','cat',this)">All</div>
-          <div class="filter-chip" data-filter="pinned" data-filter-type="cat" onclick="filterPlaybook('pinned','cat',this)">📌 Pinned</div>
-          <div class="filter-chip" data-filter="Run Plays" data-filter-type="cat" onclick="filterPlaybook('Run Plays','cat',this)">🏃 Run Plays</div>
-          <div class="filter-chip" data-filter="Pass Plays" data-filter-type="cat" onclick="filterPlaybook('Pass Plays','cat',this)">🎯 Pass Plays</div>
+          <div class="filter-chip" data-filter="pinned" data-filter-type="cat" onclick="filterPlaybook('pinned','cat',this)"><i class="fa-solid fa-thumbtack"></i> Pinned</div>
+          <div class="filter-chip" data-filter="Run Plays" data-filter-type="cat" onclick="filterPlaybook('Run Plays','cat',this)"><i class="fa-solid fa-person-running"></i> Run Plays</div>
+          <div class="filter-chip" data-filter="Pass Plays" data-filter-type="cat" onclick="filterPlaybook('Pass Plays','cat',this)"><i class="fa-solid fa-football"></i> Pass Plays</div>
           <div class="filter-chip" data-filter="7-on-7 Plays" data-filter-type="cat" onclick="filterPlaybook('7-on-7 Plays','cat',this)">7v7 Plays</div>
-          <div class="filter-chip" data-filter="Game Plans" data-filter-type="cat" onclick="filterPlaybook('Game Plans','cat',this)">📋 Game Plans</div>
-          <span style="margin-left:auto;font-size:13px;color:var(--text-muted);" id="pb-count"></span>
+          <div class="filter-chip" data-filter="Game Plans" data-filter-type="cat" onclick="filterPlaybook('Game Plans','cat',this)"><i class="fa-solid fa-clipboard-list"></i> Game Plans</div>
+          <span class="pb-count" id="pb-count"></span>
         </div>
       </div>
 
@@ -328,7 +341,7 @@
         <label class="form-label">Options</label>
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;padding-top:10px;">
           <input type="checkbox" id="inst-pinned" style="accent-color:var(--accent-gold);width:16px;height:16px;">
-          <span>📌 Pin to top</span>
+          <span><i class="fa-solid fa-thumbtack"></i> Pin to top</span>
         </label>
       </div>
       <div class="form-group" style="grid-column:1/-1;">
@@ -341,7 +354,7 @@
       <label class="form-label">File (optional — images, PDF, video, Word, PowerPoint)</label>
       <div class="upload-zone" id="inst-dropzone">
         <input type="file" id="inst-file" accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.mp4,.mov,.webm,.txt" onchange="onInstFileSelected(this)">
-        <div class="upload-icon">📎</div>
+        <div class="upload-icon"><i class="fa-solid fa-paperclip"></i></div>
         <div class="upload-label">Click to browse or drag & drop</div>
         <div class="upload-hint">Images · PDF · Word · PowerPoint · Video · Up to 100MB</div>
       </div>
@@ -357,20 +370,20 @@
     </div>
     <div style="display:flex;gap:10px;justify-content:flex-end;">
       <button class="btn btn-secondary" onclick="resetInstForm()">Clear</button>
-      <button class="btn btn-primary" onclick="uploadInstallEntry()" id="btn-inst-upload">📤 Post to Installs</button>
+      <button class="btn btn-primary" onclick="uploadInstallEntry()" id="btn-inst-upload"><i class="fa-solid fa-upload"></i> Post to Installs</button>
     </div>
   </div>
 
   <!-- Search + Filter bar -->
-  <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+  <div class="pb-controls">
     <div class="pb-search-bar">
       <i class="fa-solid fa-magnifying-glass pb-search-icon"></i>
-      <input type="text" id="inst-search" placeholder="Search installs..." oninput="renderInstalls()">
+      <input type="text" id="inst-search" class="pb-search-input" placeholder="Search installs..." oninput="renderInstalls()">
     </div>
-    <div class="playbook-filters" id="inst-filters" style="margin-bottom:0;flex-wrap:wrap;gap:6px;">
+    <div class="pb-filter-row" id="inst-filters">
       <div class="filter-chip active" data-filter="all" onclick="filterInstalls('all',this)">All</div>
-      <div class="filter-chip" data-filter="pinned" onclick="filterInstalls('pinned',this)">📌 Pinned</div>
-      <span style="margin-left:auto;font-size:13px;color:var(--text-muted);" id="inst-count"></span>
+      <div class="filter-chip" data-filter="pinned" onclick="filterInstalls('pinned',this)"><i class="fa-solid fa-thumbtack"></i> Pinned</div>
+      <span class="pb-count" id="inst-count"></span>
     </div>
   </div>
 
@@ -417,27 +430,58 @@
 
       <!-- Reports List -->
       <h3 class="section-title" style="margin-bottom:14px;">Saved Reports</h3>
-      <div id="scouting-list"><div class="loading"><div class="spinner"></div></div></div>
+      <div id="scouting-list"><div class="assignment-list" style="pointer-events:none"><div class="skel-list-item"><div class="skel skel-icon"></div><div class="skel-list-item-body"><div class="skel skel-line" style="width:55%"></div><div class="skel skel-line" style="width:35%;height:10px"></div></div></div><div class="skel-list-item"><div class="skel skel-icon"></div><div class="skel-list-item-body"><div class="skel skel-line" style="width:48%"></div><div class="skel skel-line" style="width:30%;height:10px"></div></div></div></div></div>
+    </div>
+
+    <!-- STUDY PANEL -->
+    <div id="panel-study" class="panel-section">
+      <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;">
+        <div>
+          <h1>Study</h1>
+          <p>Create flashcard sets from your playbooks and installs.</p>
+        </div>
+        <button class="btn btn-primary" onclick="openFlashcardWizard()"><i class="fa-solid fa-plus"></i> Create Flashcards</button>
+      </div>
+      <div id="coach-study-sets"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- WHITEBOARD PANEL -->
+    <div id="panel-whiteboard" class="panel-section">
+      <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;">
+        <div>
+          <h1>Play Designer</h1>
+          <p>Sketch plays, routes, and diagrams — your personal drawing space.</p>
+        </div>
+        <button class="btn btn-primary" onclick="wbNewDrawing()"><i class="fa-solid fa-plus"></i> New Drawing</button>
+      </div>
+      <div class="pb-controls">
+        <div class="pb-search-bar">
+          <i class="fa-solid fa-magnifying-glass pb-search-icon"></i>
+          <input type="text" id="wb-search" class="pb-search-input" placeholder="Search drawings…" oninput="wbRenderGrid()">
+        </div>
+        <div class="pb-filter-row"><span class="pb-count" id="wb-count"></span></div>
+      </div>
+      <div id="wb-grid"></div>
     </div>
 
   </main>
 </div>
 
 <!-- Scouting Report View Modal -->
-<div id="scouting-modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closeScoutingModal()">
-  <div class="modal-box" style="max-width:680px;width:96vw;">
-    <div class="modal-header">
-      <div style="flex:1;min-width:0;">
-        <h3 id="sm-title" style="margin:0;"></h3>
-        <div id="sm-meta" style="font-size:12px;color:var(--text-muted);margin-top:2px;"></div>
-      </div>
-      <button class="modal-close" onclick="closeScoutingModal()">✕</button>
+<div id="scouting-modal" class="pb-viewer-overlay light" style="display:none;">
+  <div class="pb-viewer-toolbar">
+    <div class="pb-vh-info">
+      <div class="pb-vh-title" id="sm-title"></div>
+      <div class="pb-vh-meta" id="sm-meta"></div>
     </div>
-    <div class="modal-body" id="sm-body"></div>
-    <div style="display:flex;gap:10px;justify-content:flex-end;padding:14px 20px 18px;border-top:1px solid var(--border);">
-      <button class="btn btn-secondary btn-sm" id="sm-delete-btn" onclick="scDeleteFromModal()"><i class="fa-solid fa-trash"></i> Delete</button>
-      <button class="btn btn-secondary btn-sm" onclick="closeScoutingModal()">Close</button>
+    <div class="pb-vh-actions">
+      <button class="pb-vh-btn danger" id="sm-delete-btn" onclick="scDeleteFromModal()" title="Delete" style="display:none;"><i class="fa-solid fa-trash"></i></button>
+      <div class="pb-vh-divider"></div>
+      <button class="pb-vh-btn" onclick="closeScoutingModal()" title="Close (Esc)"><i class="fa-solid fa-xmark"></i></button>
     </div>
+  </div>
+  <div class="pb-viewer-content">
+    <div class="pb-viewer-text-inner" id="sm-body"></div>
   </div>
 </div>
 
@@ -453,14 +497,7 @@
 </div>
 
 <!-- Grade Drawings Modal -->
-<div id="draw-grade-modal" class="modal-overlay" style="display:none;">
-  <div class="modal-box" style="max-width:900px;width:96vw;">
-    <div class="modal-header">
-      <h3 id="draw-grade-title">Grade Drawings</h3>
-      <button class="modal-close" onclick="closeDrawGradeModal()">✕</button>
-    </div>
-    <div class="modal-body" id="draw-grade-body"></div>
-  </div>
+<div id="draw-grade-modal" style="display:none;position:fixed;inset:0;z-index:4000;background:#0f172a;flex-direction:column;font-family:'DM Sans',system-ui,sans-serif;">
 </div>
 
 <!-- Quiz Progress Modal -->
@@ -523,13 +560,76 @@
   </div>
 </div>
 
-<script src="/js/api.js"></script>
+<!-- Whiteboard draw modal (static so it's always in DOM) -->
+<div id="wb-draw-modal" class="wb-draw-modal" style="display:none;">
+  <div class="wb-modal-bar">
+    <button class="wb-modal-back" onclick="wbCancelDrawing()"><i class="fa-solid fa-arrow-left"></i> Back</button>
+    <input id="wb-title-input" class="wb-modal-title" placeholder="Untitled Drawing">
+    <button id="wb-save-btn" class="wb-modal-save" onclick="wbSave()"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+  </div>
+  <div class="draw-toolbar wb-dark-toolbar" id="wb-toolbar">
+    <button class="dt-btn active" id="wb-btn-select" onclick="wbSetMode('select')" title="Move / select players"><i class="fa-solid fa-arrow-pointer"></i> Move</button>
+    <div class="dt-separator"></div>
+    <button class="dt-btn" id="wb-btn-offense" onclick="wbSetMode('offense')" title="Add offensive player"><i class="fa-solid fa-circle" style="color:#3b82f6;font-size:11px;"></i> Off</button>
+    <button class="dt-btn" id="wb-btn-defense" onclick="wbSetMode('defense')" title="Add defensive player"><i class="fa-solid fa-circle" style="color:#ef4444;font-size:11px;"></i> Def</button>
+    <div class="dt-separator"></div>
+    <button class="dt-btn" id="wb-btn-route" onclick="wbSetMode('route')" title="Draw a freehand route"><i class="fa-solid fa-pen"></i> Route</button>
+    <button class="dt-btn" id="wb-btn-line" onclick="wbSetMode('line')" title="Click to add points, double-click to finish"><i class="fa-solid fa-minus"></i> Line</button>
+    <div class="dt-separator"></div>
+    <button class="dt-btn" onclick="wbPreloadDLine()" title="Add defensive line"><i class="fa-solid fa-shield-halved"></i> D-Line</button>
+    <div class="dt-separator"></div>
+    <select class="wb-defense-select" id="wb-defense-select" onchange="wbApplyDefense(this.value)" title="Apply defensive formation preset">
+      <option value="none">Defense ▾</option>
+      <optgroup label="3-4">
+        <option value="34-cover0">3-4 Cover 0</option>
+        <option value="34-cover1">3-4 Cover 1</option>
+        <option value="34-cover2">3-4 Cover 2</option>
+        <option value="34-cover3">3-4 Cover 3</option>
+        <option value="34-cover4">3-4 Cover 4</option>
+      </optgroup>
+      <optgroup label="4-3">
+        <option value="43-cover0">4-3 Cover 0</option>
+        <option value="43-cover1">4-3 Cover 1</option>
+        <option value="43-cover2">4-3 Cover 2</option>
+        <option value="43-cover3">4-3 Cover 3</option>
+        <option value="43-cover4">4-3 Cover 4</option>
+      </optgroup>
+    </select>
+    <button class="dt-btn" onclick="wbDeleteSelected()" title="Delete selected"><i class="fa-solid fa-trash"></i></button>
+    <button class="dt-btn dt-clear" onclick="wbClear()">✕ Clear</button>
+  </div>
+  <div id="wb-field-wrap" style="flex:1;min-height:0;background:#174d0f;overflow:hidden;position:relative;">
+    <canvas id="wb-canvas"></canvas>
+  </div>
+  <div class="wb-legend">
+    <span style="display:flex;align-items:center;gap:5px;"><span style="width:12px;height:12px;background:#3b9ede;border-radius:50%;border:1.5px solid rgba(255,255,255,0.4);display:inline-block;"></span> Offense</span>
+    <span style="display:flex;align-items:center;gap:5px;"><span style="width:12px;height:12px;background:#3b9ede;border-radius:3px;border:1.5px solid rgba(255,255,255,0.4);display:inline-block;"></span> Center</span>
+    <span style="display:flex;align-items:center;gap:5px;"><span style="width:12px;height:12px;background:#e63946;border-radius:50%;border:1.5px solid rgba(255,255,255,0.4);display:inline-block;"></span> Defense</span>
+    <span style="display:flex;align-items:center;gap:4px;"><span style="width:20px;height:2px;background:#ff9f43;display:inline-block;vertical-align:middle;"></span> Route</span>
+    <span style="display:flex;align-items:center;gap:4px;"><span style="width:20px;height:2px;background:#22c55e;display:inline-block;vertical-align:middle;"></span> Line</span>
+    <span style="margin-left:auto;font-size:11px;color:rgba(255,255,255,0.3);">Double-tap player to label</span>
+  </div>
+</div>
+
+<script src="/js/api.js?v=4"></script>
 <script>
 if (!requireAuth()) throw '';
 const user = getUser();
 if (user.role !== 'coach') { window.location.href = '/player-dashboard.html'; throw ''; }
 setupNav('coach-dashboard.html');
-document.getElementById('coach-greeting').textContent = `Welcome, Coach ${user.username}! 🏈`;
+document.getElementById('coach-greeting').textContent = `Welcome, Coach ${user.username}!`;
+
+async function loadTeamCode() {
+  try {
+    const data = await Auth.getTeamCode();
+    if (data.team_code) document.getElementById('coach-team-code').textContent = data.team_code;
+  } catch(e) {}
+}
+function copyTeamCode() {
+  const code = document.getElementById('coach-team-code').textContent;
+  navigator.clipboard.writeText(code).then(() => showToast('Team code copied!')).catch(() => {});
+}
+loadTeamCode();
 
 // ── Panel switching ───────────────────────────────────────────────
 const panelLoaded = {};
@@ -546,7 +646,9 @@ function showPanel(name, btn) {
     if (sideBtn) sideBtn.classList.add('active');
   }
   localStorage.setItem(COACH_PANEL_KEY, name);
-  if (!panelLoaded[name]) { loadPanel(name); panelLoaded[name] = true; }
+  // player-progress always reloads so counts stay current
+  if (name === 'player-progress') { loadPlayerProgress(); }
+  else if (!panelLoaded[name]) { loadPanel(name); panelLoaded[name] = true; }
 }
 
 async function loadPanel(name) {
@@ -559,6 +661,8 @@ async function loadPanel(name) {
   else if (name === 'playbook') loadPlaybook();
   else if (name === 'installs') loadInstalls();
   else if (name === 'scouting') loadScouting();
+  else if (name === 'whiteboard') wbRenderGrid();
+  else if (name === 'study') loadCoachStudy();
 }
 
 // ── Coach Home Feed ───────────────────────────────────────────────
@@ -593,16 +697,19 @@ async function loadCoachFeed() {
     document.getElementById('coach-feed-install').innerHTML = recentPb.length
       ? recentPb.map(e => `
         <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
-          <span style="font-size:18px;">${e.file_category === 'image' ? '🖼️' : e.file_category === 'pdf' ? '📄' : e.file_category === 'video' ? '🎬' : e.file_category === 'doc' ? '📎' : '📢'}</span>
+          <span style="font-size:18px;">${e.file_category === 'image' ? '<i class="fa-solid fa-image"></i>' : e.file_category === 'pdf' ? '<i class="fa-solid fa-file-pdf"></i>' : e.file_category === 'video' ? '<i class="fa-solid fa-video"></i>' : e.file_category === 'doc' ? '<i class="fa-solid fa-file-lines"></i>' : '<i class="fa-solid fa-bullhorn"></i>'}</span>
           <div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${e.title}</div>
           <div style="font-size:11px;color:var(--text-muted);">${e.week_label || formatDate(e.created_at)}</div></div>
         </div>`).join('')
       : '<p style="color:var(--text-muted);font-size:13px;">No install entries yet.</p>';
 
+    // Load engagement goal card (non-blocking)
+    loadEngagementGoal();
+
     // Recent posts feed
     const feedEl = document.getElementById('coach-feed-posts');
     if (!posts.length) {
-      feedEl.innerHTML = '<div class="empty-state"><div class="empty-icon">📢</div><p>No posts yet.</p></div>';
+      feedEl.innerHTML = '<div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-bullhorn"></i></div><p>No posts yet.</p></div>';
       return;
     }
     // Merge into shared posts map so openPostModalById works from home feed too
@@ -610,12 +717,12 @@ async function loadCoachFeed() {
     feedEl.innerHTML = posts.slice(0, 10).map(p => {
       const attachHtml = buildCoachFeedAttachment(p);
       return `
-      <div class="post-card ${p.pinned ? 'pinned' : ''}" style="cursor:pointer;" onclick="openPostModalById(${p.id})">
+      <div class="post-card ${p.pinned ? 'pinned' : ''}" style="cursor:pointer;" onclick="openPostModalById('${p.id}')">
         <div class="post-header">
           <div class="post-avatar" style="background:var(--accent-purple,#6d2b8c)">${p.coach_name[0].toUpperCase()}</div>
           <div class="post-meta">
             <div class="post-coach">${p.coach_name} <span class="badge badge-coach">Coach</span></div>
-            <div class="post-time">${formatDateTime(p.created_at)}${p.pinned ? ' · 📌 Pinned' : ''}</div>
+            <div class="post-time">${formatDateTime(p.created_at)}${p.pinned ? ' · <i class="fa-solid fa-thumbtack"></i> Pinned' : ''}</div>
             <div style="margin-top:4px;">${buildAudienceLabel(p)}</div>
           </div>
         </div>
@@ -625,8 +732,91 @@ async function loadCoachFeed() {
         <div onclick="event.stopPropagation()">${attachHtml}</div>
       </div>`;
     }).join('');
+    hydratePostImages(feedEl);
   } catch (err) {
-    document.getElementById('coach-feed-posts').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    const msg = `<div class="alert alert-error" style="margin:12px">${err.message}</div>`;
+    document.getElementById('coach-feed-posts').innerHTML = msg;
+    document.getElementById('coach-feed-stats').innerHTML = msg;
+    const inst = document.getElementById('coach-feed-install');
+    if (inst) inst.innerHTML = msg;
+  }
+}
+
+// ── Engagement Goal ───────────────────────────────────────────────
+async function loadEngagementGoal() {
+  const el = document.getElementById('engagement-goal-content');
+  if (!el) return;
+
+  let goal = { type: 'daily', minutes: 20 };
+  let summaries = [];
+
+  try {
+    const [g, engData] = await Promise.all([
+      Config.getEngagementGoal(),
+      Config.getAllEngagement().catch(() => ({ summaries: [] })),
+    ]);
+    goal = g;
+    summaries = engData.summaries || [];
+  } catch (err) { /* render with defaults below */ }
+
+  const goalMins = goal.minutes;
+  const goalType = goal.type;
+  const metCount = summaries.filter(s => (goalType === 'daily' ? s.today_minutes : s.week_minutes) >= goalMins).length;
+  const total = summaries.length;
+  const teamPct = total > 0 ? Math.round((metCount / total) * 100) : 0;
+
+  el.innerHTML = `
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;gap:8px;margin-bottom:8px;">
+        <select id="goal-type-sel" class="form-input form-select" style="flex:1;padding:7px 10px;font-size:13px;">
+          <option value="daily"${goalType === 'daily' ? ' selected' : ''}>Daily</option>
+          <option value="weekly"${goalType === 'weekly' ? ' selected' : ''}>Weekly</option>
+        </select>
+        <div style="display:flex;align-items:center;gap:4px;flex:1;">
+          <input type="number" id="goal-mins-inp" class="form-input" style="width:100%;padding:7px 10px;font-size:13px;" value="${goalMins}" min="1" max="600">
+          <span style="font-size:12px;color:#6b7280;white-space:nowrap;">min</span>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" style="width:100%;justify-content:center;" id="btn-save-goal" onclick="saveEngagementGoal()">Save Goal</button>
+    </div>
+    <div style="border-top:1px solid #e5e7eb;padding-top:10px;">
+      <div style="font-size:12px;color:#6b7280;margin-bottom:6px;">${goalType === 'daily' ? "Today's" : "This week's"} team completion</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:${summaries.length ? 10 : 0}px;">
+        <div style="flex:1;background:#f3f4f6;border-radius:4px;height:8px;overflow:hidden;">
+          <div style="width:${teamPct}%;height:100%;background:#16a34a;border-radius:4px;transition:width .4s;"></div>
+        </div>
+        <span style="font-size:12px;font-weight:600;color:#6b7280;">${metCount}/${total}</span>
+      </div>
+      ${summaries.length > 0 ? `<div style="display:flex;flex-direction:column;gap:5px;">
+        ${summaries.slice(0, 6).map(s => {
+          const mins = goalType === 'daily' ? s.today_minutes : s.week_minutes;
+          const met  = mins >= goalMins;
+          const spct = Math.min(100, goalMins > 0 ? Math.round((mins / goalMins) * 100) : 0);
+          return `<div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:11px;width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#374151;">${s.username}</span>
+            <div style="flex:1;background:#f3f4f6;border-radius:3px;height:5px;overflow:hidden;">
+              <div style="width:${spct}%;height:100%;background:${met ? '#16a34a' : '#3b82f6'};border-radius:3px;"></div>
+            </div>
+            <span style="font-size:11px;color:#6b7280;min-width:28px;text-align:right;">${mins}m</span>
+            ${s.streak > 1 ? `<span style="font-size:10px;color:#ea580c;font-weight:700;">🔥${s.streak}</span>` : ''}
+          </div>`;
+        }).join('')}
+      </div>` : `<p style="font-size:12px;color:#9ca3af;margin:0;">No player data yet.</p>`}
+    </div>`;
+}
+
+async function saveEngagementGoal() {
+  const btn = document.getElementById('btn-save-goal');
+  const type = document.getElementById('goal-type-sel')?.value;
+  const minutes = parseInt(document.getElementById('goal-mins-inp')?.value);
+  if (!type || isNaN(minutes)) return;
+  btnState(btn, 'loading', 'Saving...');
+  try {
+    await Config.setEngagementGoal(type, minutes);
+    btnState(btn, 'success', 'Saved!');
+    setTimeout(() => loadEngagementGoal(), 1000);
+  } catch (err) {
+    btnState(btn, 'error', 'Error');
   }
 }
 
@@ -649,11 +839,19 @@ function buildAudienceLabel(p) {
 
 function buildCoachFeedAttachment(p) {
   if (!p.file_category) return '';
-  const url = Posts.fileUrl(p.id);
-  if (p.file_category === 'image') return `<div class="post-attachment"><img src="${url}" alt="${p.file_name}" style="max-height:200px;object-fit:contain;cursor:pointer;" onclick="openLightbox('${url}','${p.file_name}')"></div>`;
-  if (p.file_category === 'pdf') return `<div class="post-attachment"><embed src="${url}#toolbar=0" type="application/pdf"></div>`;
-  if (p.file_category === 'video') return `<div class="post-attachment"><video controls preload="metadata"><source src="${url}" type="${p.file_type}"></video></div>`;
-  return `<div class="post-attachment"><div class="attach-doc"><span style="font-size:24px;">📎</span><div><div style="font-weight:600;font-size:13px;">${p.file_name}</div></div></div></div>`;
+  if (p.file_category === 'image') {
+    return `<div class="post-media-preview" onclick="event.stopPropagation();openPostModalById('${p.id}')">
+      <img src="/api/posts/file/${p.id}" alt="${p.file_name}" style="pointer-events:none;">
+      <div class="media-expand-hint"><i class="fa-solid fa-expand"></i></div>
+    </div>`;
+  }
+  if (p.file_category === 'video') {
+    return `<div class="post-media-preview" onclick="event.stopPropagation();openPostModalById('${p.id}')">
+      <video preload="metadata" style="pointer-events:none;display:block;width:100%;border-radius:10px;"><source src="/api/posts/file/${p.id}" type="${p.file_type}"></video>
+      <div class="media-play-btn"><i class="fa-solid fa-play"></i></div>
+    </div>`;
+  }
+  return `<div class="post-attachment"><div class="attach-doc"><i class="fa-solid fa-paperclip" style="font-size:18px;color:var(--text-muted);"></i><div><div style="font-weight:600;font-size:13px;">${p.file_name}</div></div></div></div>`;
 }
 
 function toggleFeedPost(id, btn) {
@@ -691,7 +889,7 @@ async function loadOverview() {
         <div class="stat-label">Need Help ↗</div>
       </div>
       <div class="stat-box clickable" onclick="openUnderstandingModal()" title="View understanding breakdown">
-        <div class="stat-value" style="color:var(--accent-blue)">📊</div>
+        <div class="stat-value" style="color:var(--accent-blue)"><i class="fa-solid fa-chart-bar"></i></div>
         <div class="stat-label">Understanding ↗</div>
       </div>
     `;
@@ -701,7 +899,7 @@ async function loadOverview() {
     if (!top5.length) { topEl.innerHTML = '<p style="color:var(--text-muted);font-size:14px;">No quiz data yet.</p>'; }
     else topEl.innerHTML = top5.map((p, i) => `
       <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);">
-        <span style="font-size:18px;">${['🥇','🥈','🥉','4️⃣','5️⃣'][i]}</span>
+        <span style="font-size:18px;">${[1,2,3,4,5][i]}</span>
         <div style="flex:1;"><div style="font-size:14px;font-weight:600;">${p.username}</div></div>
         <div style="font-size:16px;font-weight:800;">${formatScore(p.avg_score)}</div>
       </div>
@@ -713,6 +911,7 @@ async function loadOverview() {
 
 // ── Posts ─────────────────────────────────────────────────────────
 async function loadPosts() {
+  document.getElementById('posts-list').innerHTML = skeletonCards(3, 'feed');
   try {
     const posts = await Posts.getAll();
     renderCoachPosts(posts.filter(p => p.coach_name === user.username));
@@ -728,12 +927,12 @@ let _coachPostsMap = {};
 function renderCoachPosts(posts) {
   const el = document.getElementById('posts-list');
   if (!posts.length) {
-    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📢</div><p>No posts yet. Create your first announcement above.</p></div>';
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-bullhorn"></i></div><p>No posts yet. Create your first announcement above.</p></div>';
     return;
   }
   _coachPostsMap = Object.fromEntries(posts.map(p => [p.id, p]));
   el.innerHTML = posts.map(p => `
-    <div class="post-card ${p.pinned ? 'pinned' : ''}" id="pcard-${p.id}" style="cursor:pointer;" onclick="openPostModalById(${p.id})">
+    <div class="post-card ${p.pinned ? 'pinned' : ''}" id="pcard-${p.id}" style="cursor:pointer;" onclick="openPostModalById('${p.id}')">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
         <div>
           ${p.pinned ? '<span class="badge badge-soon" style="margin-bottom:6px;display:inline-block;"><i class="fa-solid fa-thumbtack"></i> Pinned</span><br>' : ''}
@@ -761,8 +960,8 @@ function togglePost(id, btn) {
 function onPostFileSelected(input) {
   const file = input.files[0];
   if (!file) return;
-  const iconMap = { 'image': '🖼️', 'video': '🎬', 'application/pdf': '📄' };
-  const icon = file.type.startsWith('image/') ? '🖼️' : file.type.startsWith('video/') ? '🎬' : file.type === 'application/pdf' ? '📄' : '📎';
+  const iconMap = { 'image': '<i class="fa-solid fa-image"></i>', 'video': '<i class="fa-solid fa-video"></i>', 'application/pdf': '<i class="fa-solid fa-file-pdf"></i>' };
+  const icon = file.type.startsWith('image/') ? '<i class="fa-solid fa-image"></i>' : file.type.startsWith('video/') ? '<i class="fa-solid fa-video"></i>' : file.type === 'application/pdf' ? '<i class="fa-solid fa-file-pdf"></i>' : '<i class="fa-solid fa-paperclip"></i>';
   document.getElementById('post-file-icon').textContent = icon;
   document.getElementById('post-file-name').textContent = file.name;
   document.getElementById('post-file-info').style.display = 'flex';
@@ -824,16 +1023,23 @@ async function createPost() {
   const btn = document.getElementById('btn-create-post');
   btnState(btn, 'loading', 'Publishing...');
   try {
-    const fd = new FormData();
-    fd.append('title', title);
-    fd.append('content', content);
-    fd.append('pinned', pinned ? '1' : '0');
-    fd.append('audience_type', audience_type);
     const { ids: playerIds, positions: audiencePositions } = getPostAudiencePlayerIds();
-    fd.append('player_ids', JSON.stringify(playerIds));
-    if (audiencePositions.length) fd.append('audience_positions', JSON.stringify(audiencePositions));
-    if (fileInput.files[0]) fd.append('file', fileInput.files[0]);
-    await Posts.create(fd);
+    const file = fileInput.files[0];
+    let payload;
+    if (file) {
+      const fd = new FormData();
+      fd.append('title', title);
+      fd.append('content', content);
+      fd.append('pinned', pinned ? '1' : '0');
+      fd.append('audience_type', audience_type);
+      fd.append('player_ids', JSON.stringify(playerIds));
+      if (audiencePositions.length) fd.append('audience_positions', JSON.stringify(audiencePositions));
+      fd.append('file', file);
+      payload = fd;
+    } else {
+      payload = { title, content, pinned: pinned ? '1' : '0', audience_type, player_ids: playerIds };
+    }
+    await Posts.create(payload);
     document.getElementById('post-title').value = '';
     document.getElementById('post-content').value = '';
     document.getElementById('post-pinned').checked = false;
@@ -863,6 +1069,7 @@ async function togglePin(id, btn) {
   btnState(btn, 'loading', '...');
   try {
     const res = await Posts.togglePin(id);
+    if (!res) { btnState(btn, 'reset'); return; }
     const card = document.getElementById(`pcard-${id}`);
     if (card) card.classList.toggle('pinned', !!res.pinned);
     btnState(btn, 'reset');
@@ -871,64 +1078,75 @@ async function togglePin(id, btn) {
       : '<i class="fa-solid fa-thumbtack"></i> Pin';
     // refresh to reorder pinned posts
     panelLoaded['posts'] = false; loadPosts(); panelLoaded['posts'] = true;
-  } catch (err) { btnState(btn, 'error', '✖'); }
+  } catch (err) { btnState(btn, 'error', err.message || '✖ Error'); }
 }
 
 // ── Post View Modal (coach) ───────────────────────────────────────
 let _pvmPost = null; // currently viewed post object
+
+let _pvmBlobUrl = null;
+
+async function fetchPostBlob(apiUrl) {
+  const token = localStorage.getItem('playiq_token');
+  const res = await fetch(apiUrl, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) throw new Error('Failed to load file');
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
+}
 
 function openPostModalById(id) {
   const p = _coachPostsMap[id];
   if (p) openPostModal(p);
 }
 
-function openPostModal(p) {
+async function openPostModal(p) {
   _pvmPost = p;
   document.getElementById('pvm-title').textContent = p.title;
-  _renderPvmBody(p);
   const pinBtn = document.getElementById('pvm-pin-btn');
   pinBtn.innerHTML = p.pinned ? '<i class="fa-solid fa-thumbtack"></i> Unpin' : '<i class="fa-solid fa-thumbtack"></i> Pin';
-  document.getElementById('post-view-modal').style.display = 'flex';
-  document.body.style.overflow = 'hidden';
-}
 
-function _renderPvmBody(p) {
-  const url = p.file_category ? Posts.fileUrl(p.id) : null;
-  let attachHtml = '';
-  if (p.file_category === 'image') attachHtml = `<div class="post-attachment"><img src="${url}" alt="${p.file_name}" style="max-width:100%;border-radius:12px;cursor:zoom-in;" onclick="openLightbox('${url}','${p.file_name}')"></div>`;
-  else if (p.file_category === 'pdf') attachHtml = `<div class="post-attachment"><embed src="${url}#toolbar=0" type="application/pdf" style="width:100%;height:420px;border-radius:8px;"></div>`;
-  else if (p.file_category === 'video') attachHtml = `<div class="post-attachment"><video controls preload="metadata" style="width:100%;border-radius:12px;"><source src="${url}" type="${p.file_type}"></video></div>`;
-  else if (p.file_category) attachHtml = `<div class="post-attachment"><div class="attach-doc"><span style="font-size:24px;">📎</span><div><div style="font-weight:600;font-size:13px;">${p.file_name}</div><a href="${url}" download class="btn btn-secondary btn-sm" style="margin-top:6px;">⬇ Download</a></div></div></div>`;
+  const hasFile = !!p.file_category;
   document.getElementById('pvm-body').innerHTML = `
     <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">${formatDateTime(p.created_at)} · ${buildAudienceLabel(p)}</div>
-    <div style="font-size:15px;line-height:1.7;white-space:pre-wrap;color:#1f2937;margin-bottom:${attachHtml ? '20px' : '0'};">${p.content}</div>
-    ${attachHtml}`;
+    <div style="font-size:15px;line-height:1.7;white-space:pre-wrap;color:#1f2937;margin-bottom:${hasFile ? '20px' : '0'};">${p.content}</div>
+    ${hasFile ? '<div id="pvm-attach"><div class="loading" style="padding:20px 0;"><div class="spinner"></div> Loading...</div></div>' : ''}`;
+
+  document.getElementById('post-view-modal').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+
+  if (_pvmBlobUrl) { URL.revokeObjectURL(_pvmBlobUrl); _pvmBlobUrl = null; }
+  if (!hasFile) return;
+
+  try {
+    const blobUrl = await fetchPostBlob(Posts.fileUrl(p.id));
+    _pvmBlobUrl = blobUrl;
+    const attachEl = document.getElementById('pvm-attach');
+    if (!attachEl) return;
+    if (p.file_category === 'image') {
+      attachEl.innerHTML = `<div class="post-attachment"><img src="${blobUrl}" alt="${p.file_name}" style="max-width:100%;border-radius:12px;cursor:zoom-in;" onclick="openLightbox('${blobUrl}','${p.file_name}')"></div>`;
+    } else if (p.file_category === 'pdf') {
+      attachEl.innerHTML = `<div class="post-attachment"><embed src="${blobUrl}#toolbar=0" type="application/pdf" style="width:100%;height:420px;border-radius:8px;"></div>`;
+    } else if (p.file_category === 'video') {
+      attachEl.innerHTML = `<div class="post-attachment"><video controls preload="auto" style="width:100%;border-radius:12px;"><source src="${blobUrl}" type="${p.file_type}"></video></div>`;
+    } else {
+      attachEl.innerHTML = `<div class="post-attachment"><div class="attach-doc"><i class="fa-solid fa-paperclip" style="font-size:18px;color:var(--text-muted);"></i><div><div style="font-weight:600;font-size:13px;">${p.file_name}</div><a href="${blobUrl}" download="${p.file_name}" class="btn btn-secondary btn-sm" style="margin-top:6px;"><i class="fa-solid fa-download"></i> Download</a></div></div></div>`;
+    }
+  } catch(e) {
+    const attachEl = document.getElementById('pvm-attach');
+    if (attachEl) attachEl.innerHTML = `<div class="alert alert-error">Could not load attachment.</div>`;
+  }
 }
+
+function _renderPvmBody(p) { openPostModal(p); }
 
 function closePostModal() {
   document.getElementById('post-view-modal').style.display = 'none';
   document.body.style.overflow = '';
   _pvmPost = null;
+  if (_pvmBlobUrl) { URL.revokeObjectURL(_pvmBlobUrl); _pvmBlobUrl = null; }
 }
 
-function showToast(message, type = 'success') {
-  const existing = document.getElementById('piq-toast');
-  if (existing) existing.remove();
-  const t = document.createElement('div');
-  t.id = 'piq-toast';
-  t.textContent = message;
-  const bg = type === 'success' ? '#22c55e' : '#ef4444';
-  t.style.cssText = `position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);
-    background:${bg};color:#fff;padding:10px 20px;border-radius:999px;font-size:14px;font-weight:600;
-    box-shadow:0 4px 20px rgba(0,0,0,0.18);z-index:99999;opacity:0;
-    transition:opacity 0.2s ease,transform 0.2s ease;pointer-events:none;white-space:nowrap;`;
-  document.body.appendChild(t);
-  requestAnimationFrame(() => { t.style.opacity = '1'; t.style.transform = 'translateX(-50%) translateY(0)'; });
-  setTimeout(() => {
-    t.style.opacity = '0'; t.style.transform = 'translateX(-50%) translateY(10px)';
-    setTimeout(() => t.remove(), 250);
-  }, 2500);
-}
+// showToast defined globally in api.js — no local override needed
 
 async function pvmTogglePin() {
   if (!_pvmPost) return;
@@ -936,13 +1154,14 @@ async function pvmTogglePin() {
   btnState(btn, 'loading', '...');
   try {
     const res = await Posts.togglePin(_pvmPost.id);
+    if (!res) { btnState(btn, 'error', '✖ Not your post'); return; }
     _pvmPost.pinned = !!res.pinned;
     btn.innerHTML = _pvmPost.pinned ? '<i class="fa-solid fa-thumbtack"></i> Unpin' : '<i class="fa-solid fa-thumbtack"></i> Pin';
     btnState(btn, 'reset');
-    showToast(_pvmPost.pinned ? '📌 Post pinned' : 'Post unpinned');
+    showToast(_pvmPost.pinned ? 'Post pinned' : 'Post unpinned');
     // Refresh cards in background
     panelLoaded['posts'] = false; loadPosts(); panelLoaded['posts'] = true;
-  } catch (err) { btnState(btn, 'error', '✖'); }
+  } catch (err) { btnState(btn, 'error', err.message || '✖ Error'); }
 }
 
 function pvmStartEdit() {
@@ -1044,76 +1263,96 @@ function addQuestion() {
   div.className = 'question-builder';
   div.id = `qbuilder-${id}`;
   div.innerHTML = `
-    <button class="remove-question" onclick="removeQuestion('${id}')" title="Remove">✕</button>
+    <button class="remove-question" onclick="removeQuestion('${id}')" title="Remove question">✕</button>
     <div class="question-number">Question ${questionCount}</div>
-    <div style="display:flex;gap:12px;align-items:flex-end;margin-bottom:14px;flex-wrap:wrap;">
-      <div class="form-group" style="flex:1;min-width:200px;margin:0;">
-        <label class="form-label" style="font-size:11px;">Question Text</label>
-        <input type="text" id="${id}-text" class="form-input" placeholder="Enter your question here...">
-      </div>
-      <div class="form-group" style="margin:0;">
-        <label class="form-label" style="font-size:11px;">Type</label>
-        <select id="${id}-type" class="form-input form-select" onchange="onQTypeChange('${id}',this.value)" style="width:auto;">
-          <option value="multiple_choice">Multiple Choice</option>
-          <option value="draw_play">Draw Play</option>
-          <option value="free_response">Free Response</option>
-        </select>
-      </div>
+
+    <div class="form-group" style="margin-bottom:14px;">
+      <label class="form-label">Question</label>
+      <input type="text" id="${id}-text" class="form-input" placeholder="e.g. What is the first read on Four Verticals?">
     </div>
-    <div class="q-img-row" style="margin-bottom:10px;">
-      <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:4px;">Question Image (optional)</label>
+
+    <div style="margin-bottom:14px;">
+      <label class="form-label" style="margin-bottom:8px;">Question Type</label>
+      <div class="q-type-pills" id="${id}-type-pills">
+        <button type="button" class="q-type-pill active" data-type="multiple_choice" onclick="setQType('${id}','multiple_choice')">Multiple Choice</button>
+        <button type="button" class="q-type-pill" data-type="free_response" onclick="setQType('${id}','free_response')">Free Response</button>
+        <button type="button" class="q-type-pill" data-type="draw_play" onclick="setQType('${id}','draw_play')">Draw Play</button>
+      </div>
+      <input type="hidden" id="${id}-type" value="multiple_choice">
+    </div>
+
+    <div class="q-img-row">
       <input type="file" accept="image/*" id="${id}-qimg-input" style="display:none" onchange="uploadQImg('${id}',this)">
       <input type="hidden" id="${id}-qimg-stored" value="">
-      <div id="${id}-qimg-preview" style="margin-top:6px;"></div>
-      <button type="button" onclick="document.getElementById('${id}-qimg-input').click()" style="font-size:12px;padding:4px 10px;background:var(--bg-card);border:1px solid var(--border);border-radius:6px;cursor:pointer;color:var(--text-muted);">Upload Image</button>
+      <div id="${id}-qimg-preview" style="margin-bottom:6px;"></div>
+      <button type="button" class="q-img-upload-btn" onclick="document.getElementById('${id}-qimg-input').click()">
+        <i class="fa-solid fa-image"></i> Attach Question Image (optional)
+      </button>
     </div>
-    <div id="${id}-mc-rows">
+
+    <div id="${id}-mc-rows" style="margin-top:14px;">
       ${['A','B','C','D'].map(k => `
-        <div class="option-row">
+        <div class="option-row" id="${id}-row-${k}">
           <div class="option-label" id="${id}-lbl-${k}">${k}</div>
-          <input type="text" id="${id}-opt-${k}" class="form-input" placeholder="Option ${k}" style="flex:1;">
-          <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;color:var(--text-muted);white-space:nowrap;">
-            <input type="radio" name="${id}-correct" value="${k}" class="correct-radio" onchange="markCorrect('${id}','${k}')"> Correct
+          <input type="text" id="${id}-opt-${k}" placeholder="Option ${k}">
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;color:var(--text-muted);white-space:nowrap;flex-shrink:0;">
+            <input type="radio" name="${id}-correct" value="${k}" class="correct-radio" onchange="markCorrect('${id}','${k}')">
+            Correct
           </label>
         </div>
       `).join('')}
     </div>
-    <div id="${id}-dp-row" style="display:none;padding:12px;background:rgba(74,222,128,0.06);border:1px solid rgba(74,222,128,0.2);border-radius:8px;">
-      <div style="font-size:12px;color:var(--accent-green);font-weight:700;margin-bottom:10px;"><i class="fa-solid fa-football"></i> Draw Play Question</div>
-      <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Players will draw their answer on an interactive football field canvas. You will manually grade their drawings.</p>
-      <div class="form-group" style="margin-bottom:0;">
-        <label class="form-label" style="font-size:11px;">Reference Image (optional — shown above the canvas)</label>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+
+    <div id="${id}-fr-row" style="display:none;margin-top:14px;">
+      <div class="fr-section">
+        <div class="fr-section-label"><i class="fa-solid fa-pen-to-square"></i> Free Response</div>
+        <p style="font-size:13px;color:var(--text-muted);line-height:1.5;">Players will type a written answer. You will manually grade their responses — no correct answer required.</p>
+        <textarea class="fr-textarea" rows="3" placeholder="Player will type their answer here..." disabled></textarea>
+      </div>
+    </div>
+
+    <div id="${id}-dp-row" style="display:none;margin-top:14px;">
+      <div class="dp-section">
+        <div class="dp-section-label"><i class="fa-solid fa-football"></i> Draw Play</div>
+        <p>Players will draw their answer on an interactive football field canvas. You will manually grade their drawings — no correct answer required.</p>
+        <div class="dp-refimg-row">
           <input type="file" id="${id}-refimg-input" accept="image/*" style="display:none;" onchange="uploadRefImg('${id}',this)">
-          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('${id}-refimg-input').click()"><i class="fa-solid fa-paperclip"></i> Attach Image</button>
-          <span id="${id}-refimg-status" style="font-size:12px;color:var(--text-muted);">No image</span>
           <input type="hidden" id="${id}-refimg-stored" value="">
+          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('${id}-refimg-input').click()">
+            <i class="fa-solid fa-paperclip"></i> Attach Reference Image (optional)
+          </button>
+          <span id="${id}-refimg-status" style="font-size:12px;color:var(--text-muted);">No image attached</span>
         </div>
         <img id="${id}-refimg-preview" class="ref-img-preview" style="display:none;" alt="Reference">
       </div>
     </div>
-    <div id="${id}-fr-row" style="display:none;padding:12px;background:rgba(109,43,140,0.08);border:1px solid rgba(109,43,140,0.25);border-radius:8px;">
-      <div style="font-size:12px;color:#a855f7;font-weight:700;margin-bottom:8px;"><i class="fa-solid fa-pen-to-square"></i> Free Response Question</div>
-      <p style="font-size:12px;color:var(--text-muted);margin-bottom:0;">Players will type a written answer. You will manually grade their responses.</p>
-    </div>
-    <div style="margin-top:12px;display:flex;align-items:center;gap:10px;">
-      <label class="form-label" style="margin:0;">Points:</label>
-      <input type="number" id="${id}-pts" class="form-input" value="1" min="1" max="10" style="width:70px;">
+
+    <div class="q-points-row">
+      <label>Points</label>
+      <input type="number" id="${id}-pts" class="q-points-input" value="1" min="1" max="10">
     </div>
   `;
   document.getElementById('questions-list').appendChild(div);
 }
 
-function onQTypeChange(id, type) {
-  const mcRows = document.getElementById(`${id}-mc-rows`);
-  const dpRow  = document.getElementById(`${id}-dp-row`);
-  const frRow  = document.getElementById(`${id}-fr-row`);
-  const ptsEl  = document.getElementById(`${id}-pts`);
-  mcRows.style.display = type === 'multiple_choice' ? 'block' : 'none';
-  dpRow.style.display  = type === 'draw_play'       ? 'block' : 'none';
-  frRow.style.display  = type === 'free_response'   ? 'block' : 'none';
+function setQType(id, type) {
+  // Update hidden input (used by publishQuiz)
+  document.getElementById(`${id}-type`).value = type;
+  // Update pill active states
+  document.querySelectorAll(`#${id}-type-pills .q-type-pill`).forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.type === type);
+  });
+  // Show/hide sections
+  document.getElementById(`${id}-mc-rows`).style.display = type === 'multiple_choice' ? 'block' : 'none';
+  document.getElementById(`${id}-dp-row`).style.display  = type === 'draw_play'       ? 'block' : 'none';
+  document.getElementById(`${id}-fr-row`).style.display  = type === 'free_response'   ? 'block' : 'none';
+  // Bump points for manual-grade types
+  const ptsEl = document.getElementById(`${id}-pts`);
   if ((type === 'draw_play' || type === 'free_response') && ptsEl && ptsEl.value === '1') ptsEl.value = '2';
 }
+
+// Legacy alias kept for any external calls
+function onQTypeChange(id, type) { setQType(id, type); }
 
 async function uploadRefImg(id, input) {
   const file = input.files[0];
@@ -1125,14 +1364,15 @@ async function uploadRefImg(id, input) {
     const fd = new FormData();
     fd.append('image', file);
     const data = await Assignments.uploadRefImage(fd);
-    document.getElementById(`${id}-refimg-stored`).value = data.stored_name;
+    // Store the direct Firebase Storage URL so it loads without any redirect/auth
+    document.getElementById(`${id}-refimg-stored`).value = data.file_url || data.stored_name;
     const preview = document.getElementById(`${id}-refimg-preview`);
-    preview.src = Assignments.refImageUrl(data.stored_name);
+    preview.src = data.file_url || Assignments.refImageUrl(data.stored_name);
     preview.style.display = 'block';
-    status.textContent = '✓ ' + file.name;
+    status.innerHTML = '<i class="fa-solid fa-check" style="color:var(--green)"></i> ' + file.name;
     status.style.color = 'var(--accent-green)';
   } catch (err) {
-    status.textContent = '✗ ' + err.message;
+    status.innerHTML = '<i class="fa-solid fa-xmark" style="color:var(--red)"></i> ' + err.message;
     status.style.color = 'var(--accent)';
   }
 }
@@ -1146,12 +1386,12 @@ async function uploadQImg(id, input) {
     const fd = new FormData();
     fd.append('image', file);
     const res = await Assignments.uploadRefImage(fd);
-    if (res.stored_name) {
-      document.getElementById(id + '-qimg-stored').value = res.stored_name;
+    if (res.stored_name || res.file_url) {
+      document.getElementById(id + '-qimg-stored').value = res.file_url || res.stored_name;
       const wrap = document.createElement('div');
       wrap.style.cssText = 'position:relative;display:inline-block;margin-top:4px';
       const img = document.createElement('img');
-      img.src = Assignments.refImageUrl(res.stored_name);
+      img.src = res.file_url || Assignments.refImageUrl(res.stored_name);
       img.style.cssText = 'max-height:80px;border-radius:6px;border:1px solid var(--border)';
       const clrBtn = document.createElement('button');
       clrBtn.type = 'button';
@@ -1178,6 +1418,8 @@ function clearQImg(id) {
 
 function markCorrect(qId, key) {
   ['A','B','C','D'].forEach(k => {
+    const row = document.getElementById(`${qId}-row-${k}`);
+    if (row) row.classList.toggle('correct-opt', k === key);
     const lbl = document.getElementById(`${qId}-lbl-${k}`);
     if (lbl) lbl.classList.toggle('correct-opt', k === key);
   });
@@ -1285,7 +1527,7 @@ async function loadCoachQuizzes() {
     const [quizzes, ungradedMap] = await Promise.all([Assignments.getQuizzes(), Assignments.getUngradedCount().catch(()=>({}))]);
     const ungraded = ungradedMap || {};
     if (!quizzes.length) {
-      el.innerHTML = '<div class="empty-state"><div class="empty-icon">🛠️</div><p>No quizzes yet. Use the Quiz Builder to create one.</p></div>';
+      el.innerHTML = '<div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div><p>No quizzes yet. Use the Quiz Builder to create one.</p></div>';
       return;
     }
     el.innerHTML = quizzes.map(q => {
@@ -1316,9 +1558,9 @@ async function loadCoachQuizzes() {
             </div>
           </div>
           <div class="post-actions">
-            <button class="btn btn-secondary btn-sm" onclick="viewQuizProgress(${q.id},'${q.title.replace(/'/g,"\\'")}')"><i class="fa-solid fa-users"></i> View Progress</button>
-            <button class="btn btn-secondary btn-sm" onclick="openDrawGradeModal(${q.id},'${q.title.replace(/'/g,"\\'")}')"><i class="fa-solid fa-pen-ruler"></i> Grade${ungraded[q.id] ? ` <span class="notif-badge" style="position:static;display:inline-flex;margin-left:4px;">${ungraded[q.id]}</span>` : ''}</button>
-            <button class="btn btn-secondary btn-sm" onclick="deleteQuiz(${q.id},this)" style="margin-left:auto;color:var(--accent);border-color:rgba(230,57,70,0.3);">Delete</button>
+            <button class="btn btn-secondary btn-sm" onclick="viewQuizProgress('${q.id}','${q.title.replace(/'/g,"\\'")}')"><i class="fa-solid fa-users"></i> View Progress</button>
+            <button class="btn btn-secondary btn-sm" onclick="openDrawGradeModal('${q.id}','${q.title.replace(/'/g,"\\'")}')"><i class="fa-solid fa-pen-ruler"></i> Grade${ungraded[q.id] ? ` <span class="notif-badge" style="position:static;display:inline-flex;margin-left:4px;">${ungraded[q.id]}</span>` : ''}</button>
+            <button class="btn btn-secondary btn-sm" onclick="deleteQuiz('${q.id}',this)" style="margin-left:auto;color:var(--accent);border-color:rgba(230,57,70,0.3);">Delete</button>
           </div>
         </div>
       `;
@@ -1426,10 +1668,10 @@ async function openNeedsHelpModal() {
   document.body.style.overflow = 'hidden';
   try {
     const data = await Assignments.getNeedsHelp();
-    if (!data.length) { body.innerHTML = '<div style="text-align:center;padding:24px;"><span style="font-size:32px;">✅</span><p style="color:var(--accent-green);margin-top:8px;">All players are up to date!</p></div>'; return; }
+    if (!data.length) { body.innerHTML = '<div style="text-align:center;padding:24px;"><i class="fa-solid fa-circle-check" style="font-size:32px;color:var(--green);"></i><p style="color:var(--green);margin-top:8px;">All players are up to date!</p></div>'; return; }
     body.innerHTML = data.map(p => `
       <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
-        <div class="post-avatar" style="background:var(--accent);">${p.username[0].toUpperCase()}</div>
+        <div class="post-avatar" style="background:var(--green);">${p.username[0].toUpperCase()}</div>
         <div style="flex:1;">
           <div style="font-size:14px;font-weight:600;">${p.username}</div>
           <div style="font-size:12px;color:var(--text-muted);">${p.completed}/${p.total_assigned} completed</div>
@@ -1487,138 +1729,306 @@ document.getElementById('understanding-modal').addEventListener('click', e => {
 });
 
 // ── Grade Drawings ────────────────────────────────────────────────
-let gradeCanvases = {};
+// ── Full-Screen Grading View ──────────────────────────────────────
+let _gradeItems   = [];   // flat array of submission_answer objects
+let _gradeIdx     = 0;    // current index
+let _gradeCanvas  = null; // active Fabric canvas
+let _gradeQuizTitle = '';
 
 async function openDrawGradeModal(quizId, title) {
-  document.getElementById('draw-grade-title').textContent = `Grade Submissions — ${title}`;
-  document.getElementById('draw-grade-body').innerHTML = '<div class="loading"><div class="spinner"></div> Loading submissions...</div>';
-  document.getElementById('draw-grade-modal').style.display = 'flex';
+  _gradeQuizTitle = title;
+  const el = document.getElementById('draw-grade-modal');
+  el.style.display = 'flex';
+  el.innerHTML = `<style>
+#dg-topbar{display:flex;align-items:center;gap:12px;padding:14px 20px;background:#0f172a;border-bottom:1px solid rgba(255,255,255,0.07);flex-shrink:0;}
+#dg-close{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,0.08);border:none;color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s;flex-shrink:0;}
+#dg-close:hover{background:rgba(255,255,255,0.16);}
+#dg-quiz-title{font-size:15px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#dg-player-name{font-size:13px;color:rgba(255,255,255,0.45);white-space:nowrap;}
+#dg-progress-text{margin-left:auto;font-size:13px;font-weight:600;color:rgba(255,255,255,0.45);white-space:nowrap;}
+#dg-progress-bar-wrap{height:3px;background:rgba(255,255,255,0.08);flex-shrink:0;}
+#dg-progress-bar{height:100%;background:#16a34a;transition:width .3s ease;}
+#dg-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;padding:24px 20px 0;}
+#dg-card{width:100%;max-width:720px;display:flex;flex-direction:column;gap:16px;}
+#dg-q-header{display:flex;align-items:center;gap:10px;}
+#dg-q-num{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,0.35);}
+#dg-q-type{font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;}
+#dg-q-text{font-size:18px;font-weight:700;color:#fff;line-height:1.4;}
+#dg-ref-img{border-radius:10px;max-width:100%;max-height:200px;object-fit:contain;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.04);}
+#dg-answer-box{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:16px;min-height:80px;}
+#dg-answer-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,0.3);margin-bottom:10px;}
+#dg-answer-text{font-size:14px;color:rgba(255,255,255,0.85);white-space:pre-wrap;line-height:1.6;}
+#dg-canvas-wrap canvas{border-radius:10px;display:block;max-width:100%;}
+#dg-notes-input{width:100%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 14px;font-size:13px;color:#fff;font-family:inherit;outline:none;resize:none;}
+#dg-notes-input::placeholder{color:rgba(255,255,255,0.3);}
+#dg-notes-input:focus{border-color:rgba(255,255,255,0.25);}
+#dg-bottom{flex-shrink:0;padding:20px;background:#0f172a;border-top:1px solid rgba(255,255,255,0.07);}
+#dg-grade-row{display:flex;gap:12px;max-width:720px;margin:0 auto;}
+#dg-btn-correct{flex:1;padding:16px;border-radius:14px;background:#16a34a;border:none;color:#fff;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,transform .1s;font-family:inherit;}
+#dg-btn-correct:hover{background:#15803d;}
+#dg-btn-correct:active{transform:scale(0.97);}
+#dg-btn-incorrect{flex:1;padding:16px;border-radius:14px;background:rgba(220,38,38,0.15);border:2px solid #dc2626;color:#fca5a5;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,transform .1s;font-family:inherit;}
+#dg-btn-incorrect:hover{background:rgba(220,38,38,0.28);}
+#dg-btn-incorrect:active{transform:scale(0.97);}
+#dg-btn-correct:disabled,#dg-btn-incorrect:disabled{opacity:.45;cursor:not-allowed;}
+#dg-nav-row{display:flex;align-items:center;justify-content:space-between;max-width:720px;margin:12px auto 0;}
+.dg-nav-btn{background:none;border:none;color:rgba(255,255,255,0.35);font-size:13px;font-weight:600;cursor:pointer;padding:6px 0;display:flex;align-items:center;gap:5px;transition:color .15s;}
+.dg-nav-btn:hover:not(:disabled){color:rgba(255,255,255,0.7);}
+.dg-nav-btn:disabled{opacity:.2;cursor:default;}
+#dg-grade-badge{font-size:13px;color:rgba(255,255,255,0.3);font-weight:600;}
+@keyframes dgFadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.dg-anim{animation:dgFadeIn .18s ease forwards;}
+</style>
+<div id="dg-topbar">
+  <button id="dg-close">✕</button>
+  <div>
+    <div id="dg-quiz-title"></div>
+    <div id="dg-player-name"></div>
+  </div>
+  <div id="dg-progress-text"></div>
+</div>
+<div id="dg-progress-bar-wrap"><div id="dg-progress-bar" style="width:0%"></div></div>
+<div id="dg-stage"><div id="dg-card" class="dg-anim">
+  <div style="text-align:center;padding:40px;color:rgba(255,255,255,0.4);"><div class="spinner" style="border-color:rgba(255,255,255,0.1);border-top-color:#16a34a;margin:0 auto 16px;"></div>Loading submissions…</div>
+</div></div>
+<div id="dg-bottom">
+  <div id="dg-grade-row">
+    <button id="dg-btn-correct" disabled><i class="fa-solid fa-check"></i> Correct</button>
+    <button id="dg-btn-incorrect" disabled><i class="fa-solid fa-xmark"></i> Incorrect</button>
+  </div>
+  <div id="dg-nav-row">
+    <button class="dg-nav-btn" id="dg-prev" disabled><i class="fa-solid fa-chevron-left"></i> Previous</button>
+    <span id="dg-grade-badge"></span>
+    <button class="dg-nav-btn" id="dg-next" disabled>Next <i class="fa-solid fa-chevron-right"></i></button>
+  </div>
+</div>`;
+
   document.body.style.overflow = 'hidden';
-  // clean up any previous fabric canvases
-  Object.values(gradeCanvases).forEach(c => { try { c.dispose(); } catch(e){} });
-  gradeCanvases = {};
+  el.querySelector('#dg-close').onclick = closeDrawGradeModal;
 
   try {
     const drawings = await Assignments.getDrawings(quizId);
     if (!drawings.length) {
-      document.getElementById('draw-grade-body').innerHTML = '<div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-pen-ruler" style="font-size:36px;"></i></div><p>No manual submissions yet.</p></div>';
+      document.getElementById('dg-card').innerHTML = `<div style="text-align:center;padding:60px 20px;color:rgba(255,255,255,0.4);"><i class="fa-solid fa-pen-ruler" style="font-size:48px;margin-bottom:16px;display:block;"></i>No manual submissions yet.</div>`;
       return;
     }
+    _gradeItems = drawings;
+    _gradeIdx   = 0;
+    _dgRenderCard(0);
 
-    const html = drawings.map(d => {
-      const gradeStatus = d.manual_grade === null || d.manual_grade === undefined
-        ? '<span class="pending-badge">⏳ Pending</span>'
-        : d.manual_grade === 1
-          ? '<span class="graded-correct">✓ Correct</span>'
-          : '<span class="graded-incorrect">✗ Incorrect</span>';
+    el.querySelector('#dg-btn-correct').onclick  = () => _dgGrade(true);
+    el.querySelector('#dg-btn-incorrect').onclick = () => _dgGrade(false);
+    el.querySelector('#dg-prev').onclick = () => _dgNav(-1);
+    el.querySelector('#dg-next').onclick = () => _dgNav(1);
 
-      return `
-        <div class="grade-card" id="gc-${d.id}">
-          <div class="grade-card-header">
-            <div>
-              <div style="font-weight:700;font-size:15px;margin-bottom:2px;">${d.player_name}</div>
-              <div style="font-size:12px;color:var(--text-muted);">Q: ${d.question} · ${d.points} pt${d.points!==1?'s':''} · <span style="color:${d.question_type==='free_response'?'#a855f7':'var(--accent-green)'};">${d.question_type==='free_response'?'Free Response':'Draw Play'}</span></div>
-              <div style="margin-top:6px;">${gradeStatus}</div>
-            </div>
-            ${d.reference_image ? `<img src="${Assignments.refImageUrl(d.reference_image)}" alt="Reference" style="max-height:80px;max-width:120px;border-radius:6px;border:1px solid var(--border);">` : ''}
-          </div>
-          ${d.question_type === 'free_response'
-            ? (() => { try { const r = typeof d.drawing_data === 'string' ? JSON.parse(d.drawing_data) : d.drawing_data; return `<div style="padding:14px;background:var(--bg-secondary);border-radius:8px;margin:10px 0;font-size:14px;line-height:1.6;white-space:pre-wrap;">${r && r.response_text ? r.response_text : '<em style="color:var(--text-muted);">No response submitted</em>'}</div>`; } catch(e) { return '<div style="padding:14px;color:var(--text-muted);">No response submitted</div>'; } })()
-            : d.drawing_data ? `
-            <div class="grade-canvas-wrap" id="gcw-${d.id}">
-              <canvas id="gc-canvas-${d.id}"></canvas>
-            </div>` : '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:13px;">No drawing submitted</div>'}
-          <div class="grade-actions">
-            <button class="btn btn-sm" style="background:rgba(74,222,128,0.15);border-color:var(--accent-green);color:var(--accent-green);"
-              onclick="gradeDrawing(${d.id},true,this)">✓ Correct</button>
-            <button class="btn btn-sm" style="background:rgba(230,57,70,0.15);border-color:var(--accent);color:var(--accent);"
-              onclick="gradeDrawing(${d.id},false,this)">✗ Incorrect</button>
-            <input type="text" id="gc-notes-${d.id}" class="form-input" placeholder="Optional note..." style="flex:1;font-size:12px;height:34px;" value="${d.manual_notes||''}">
-          </div>
-        </div>`;
-    }).join('');
+    document.addEventListener('keydown', _dgKeyHandler);
+  } catch (err) {
+    document.getElementById('dg-card').innerHTML = `<div style="padding:24px;background:rgba(220,38,38,0.1);border:1px solid #dc2626;border-radius:12px;color:#fca5a5;">${err.message}</div>`;
+  }
+}
 
-    document.getElementById('draw-grade-body').innerHTML = html;
+function _dgKeyHandler(e) {
+  if (e.key === 'Escape') { closeDrawGradeModal(); return; }
+  if (e.key === 'ArrowRight') _dgNav(1);
+  if (e.key === 'ArrowLeft')  _dgNav(-1);
+}
 
-    // Render saved drawings using Fabric.js (skip free_response — those are text)
-    for (const d of drawings) {
-      if (!d.drawing_data || d.question_type === 'free_response') continue;
+function _dgNav(dir) {
+  const next = _gradeIdx + dir;
+  if (next < 0 || next >= _gradeItems.length) return;
+  _gradeIdx = next;
+  _dgRenderCard(dir);
+}
+
+function _dgRenderCard(dir) {
+  if (_gradeCanvas) { try { _gradeCanvas.dispose(); } catch(e){} _gradeCanvas = null; }
+
+  const d = _gradeItems[_gradeIdx];
+  const total   = _gradeItems.length;
+  const graded  = _gradeItems.filter(x => x.manual_grade !== null && x.manual_grade !== undefined).length;
+  const pct     = Math.round(((_gradeIdx + 1) / total) * 100);
+  const isGraded = d.manual_grade !== null && d.manual_grade !== undefined;
+
+  // Top bar
+  document.getElementById('dg-quiz-title').textContent = _gradeQuizTitle;
+  document.getElementById('dg-player-name').textContent = d.player_name;
+  document.getElementById('dg-progress-text').textContent = `${_gradeIdx + 1} of ${total}`;
+  document.getElementById('dg-progress-bar').style.width = `${pct}%`;
+
+  // Grade badge
+  document.getElementById('dg-grade-badge').textContent = `${graded} / ${total} graded`;
+
+  // Nav buttons
+  document.getElementById('dg-prev').disabled = _gradeIdx === 0;
+  document.getElementById('dg-next').disabled = _gradeIdx === total - 1;
+
+  // Grade buttons — reflect existing grade
+  const btnC = document.getElementById('dg-btn-correct');
+  const btnI = document.getElementById('dg-btn-incorrect');
+  btnC.disabled = false;
+  btnI.disabled = false;
+  btnC.style.background = isGraded && d.manual_grade === 1 ? '#15803d' : '#16a34a';
+  btnC.style.boxShadow  = isGraded && d.manual_grade === 1 ? '0 0 0 3px rgba(22,163,74,0.4)' : '';
+  btnI.style.background = isGraded && d.manual_grade === 0 ? 'rgba(220,38,38,0.4)' : 'rgba(220,38,38,0.15)';
+  btnI.style.boxShadow  = isGraded && d.manual_grade === 0 ? '0 0 0 3px rgba(220,38,38,0.4)' : '';
+
+  // Build card content
+  const typeColor = d.question_type === 'free_response' ? '#a855f7' : '#16a34a';
+  const typeLabel = d.question_type === 'free_response' ? 'Free Response' : 'Draw Play';
+
+  let answerHtml = '';
+  if (d.question_type === 'free_response') {
+    let text = '';
+    try { const r = typeof d.drawing_data === 'string' ? JSON.parse(d.drawing_data) : d.drawing_data; text = r?.response_text || ''; } catch(e){}
+    answerHtml = `<div id="dg-answer-box">
+      <div id="dg-answer-label">Student's Answer</div>
+      <div id="dg-answer-text">${text || '<em style="color:rgba(255,255,255,0.3);">No response submitted</em>'}</div>
+    </div>`;
+  } else {
+    answerHtml = d.drawing_data
+      ? `<div id="dg-answer-box" style="padding:12px;">
+           <div id="dg-answer-label">Student's Drawing</div>
+           <div id="dg-canvas-wrap"><canvas id="dg-canvas"></canvas></div>
+         </div>`
+      : `<div id="dg-answer-box"><div id="dg-answer-label">Student's Drawing</div><div id="dg-answer-text" style="color:rgba(255,255,255,0.3);font-style:italic;">No drawing submitted</div></div>`;
+  }
+
+  const card = document.getElementById('dg-card');
+  card.className = 'dg-anim';
+  card.style.setProperty('--dg-dir', dir > 0 ? '1' : '-1');
+  card.innerHTML = `
+    <div id="dg-q-header">
+      <span id="dg-q-num">Question ${_gradeIdx + 1} of ${total}</span>
+      <span id="dg-q-type" style="background:${typeColor}22;color:${typeColor};">${typeLabel}</span>
+    </div>
+    <div id="dg-q-text">${d.question}</div>
+    ${d.reference_image ? `<div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,0.3);margin-bottom:8px;">Reference Image</div><img id="dg-ref-img" src="${Assignments.refImageUrl(d.reference_image)}" alt="Reference"></div>` : ''}
+    ${answerHtml}
+    <div>
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,0.3);margin-bottom:6px;">Note (optional)</div>
+      <textarea id="dg-notes-input" rows="2" placeholder="Add a note for this student…">${d.manual_notes || ''}</textarea>
+    </div>`;
+
+  // Render Fabric canvas if draw_play
+  if (d.question_type !== 'free_response' && d.drawing_data) {
+    requestAnimationFrame(() => {
+      const wrap = document.getElementById('dg-canvas-wrap');
+      if (!wrap) return;
+      const w = Math.min(680, wrap.clientWidth - 2);
+      const h = Math.round(w * 0.65);
       try {
-        const gcWrap = document.getElementById(`gcw-${d.id}`);
-        const gcW = Math.max(300, (gcWrap?.clientWidth || 380) - 2);
-        const gcH = Math.round(gcW * 1.05);
-        const canvas = new fabric.Canvas(`gc-canvas-${d.id}`, { width: gcW, height: gcH, selection: false, interactive: false, backgroundColor: '#174d0f' });
+        const canvas = new fabric.Canvas('dg-canvas', { width: w, height: h, selection: false, interactive: false, backgroundColor: '#174d0f' });
         const raw = typeof d.drawing_data === 'string' ? JSON.parse(d.drawing_data) : d.drawing_data;
-        // Support both old format (plain canvas JSON) and new format { canvasJSON, players }
-        const canvasJSON = raw && raw.canvasJSON ? raw.canvasJSON : raw;
+        const canvasJSON = raw?.canvasJSON || raw;
         canvas.loadFromJSON(canvasJSON, () => {
           canvas.getObjects().forEach(o => { o.selectable = false; o.evented = false; });
           canvas.renderAll();
         });
-        gradeCanvases[d.id] = canvas;
-      } catch(e) { console.warn('Could not render drawing', d.id, e); }
-    }
-  } catch (err) {
-    document.getElementById('draw-grade-body').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+        _gradeCanvas = canvas;
+      } catch(err) { console.warn('Could not render drawing', err); }
+    });
   }
 }
 
-async function gradeDrawing(saId, isCorrect, btn) {
-  const notes = document.getElementById(`gc-notes-${saId}`)?.value || '';
-  btnState(btn, 'loading', 'Saving...');
+async function _dgGrade(isCorrect) {
+  const d = _gradeItems[_gradeIdx];
+  const notes = document.getElementById('dg-notes-input')?.value || '';
+  const btnC = document.getElementById('dg-btn-correct');
+  const btnI = document.getElementById('dg-btn-incorrect');
+  btnC.disabled = true;
+  btnI.disabled = true;
   try {
-    await Assignments.gradeDrawing(saId, isCorrect, notes);
-    btnState(btn, 'success', isCorrect ? '✓ Correct' : '✗ Incorrect');
-    const card = document.getElementById(`gc-${saId}`);
-    const statusEl = card?.querySelector('[class*="graded"],[class*="pending"]');
-    if (statusEl) statusEl.outerHTML = isCorrect
-      ? '<span class="graded-correct">✓ Correct</span>'
-      : '<span class="graded-incorrect">✗ Incorrect</span>';
-    // Update sidebar ungraded badge
+    await Assignments.gradeDrawing(d.id, isCorrect, notes);
+    // Update local state
+    _gradeItems[_gradeIdx] = { ...d, manual_grade: isCorrect ? 1 : 0, manual_notes: notes };
+    // Refresh grade button highlight
+    _dgRenderCard(0);
+    // Refresh ungraded badge
     Assignments.getUngradedCount().then(map => {
-      const total = Object.values(map || {}).reduce((s,n) => s+n, 0);
-      updateUngradedBadge(total);
+      updateUngradedBadge(Object.values(map || {}).reduce((s,n) => s+n, 0));
     }).catch(() => {});
-    // Auto-advance: scroll to next ungraded card
-    setTimeout(() => {
-      const allCards = [...document.querySelectorAll('.grade-card')];
-      const idx = allCards.indexOf(card);
-      const nextUngraded = allCards.slice(idx + 1).find(c => c.querySelector('.pending-badge'));
-      if (nextUngraded) nextUngraded.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 600);
+    // Auto-advance to next ungraded (if any)
+    const nextUngraded = _gradeItems.findIndex((x, i) => i > _gradeIdx && (x.manual_grade === null || x.manual_grade === undefined));
+    if (nextUngraded !== -1) {
+      setTimeout(() => { _gradeIdx = nextUngraded; _dgRenderCard(1); }, 420);
+    }
   } catch(err) {
-    btnState(btn, 'error', '✖ Error — try again');
+    console.error('gradeDrawing error:', err);
+    btnC.disabled = false;
+    btnI.disabled = false;
+    showToast('Error saving grade — please try again.');
   }
+}
+
+// Keep gradeDrawing as thin alias so nothing else breaks
+async function gradeDrawing(answerId, isCorrect, btn) {
+  try {
+    const notes = document.getElementById(`gc-notes-${answerId}`)?.value || '';
+    await Assignments.gradeDrawing(answerId, isCorrect, notes);
+  } catch(err) { console.error('gradeDrawing error:', err); }
 }
 
 function closeDrawGradeModal() {
+  if (_gradeCanvas) { try { _gradeCanvas.dispose(); } catch(e){} _gradeCanvas = null; }
+  _gradeItems = [];
   document.getElementById('draw-grade-modal').style.display = 'none';
+  document.getElementById('draw-grade-modal').innerHTML = '';
   document.body.style.overflow = '';
-  Object.values(gradeCanvases).forEach(c => { try { c.dispose(); } catch(e){} });
-  gradeCanvases = {};
+  document.removeEventListener('keydown', _dgKeyHandler);
 }
-document.getElementById('draw-grade-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeDrawGradeModal(); });
 
 // ── Player Progress ───────────────────────────────────────────────
 async function loadPlayerProgress() {
   panelLoaded['player-progress'] = true;
   const el = document.getElementById('player-progress-content');
+  el.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
   try {
-    const data = await Leaderboard.getCoachData();
+    const [data, streaks] = await Promise.all([
+      Leaderboard.getCoachData(),
+      Config.getEngagementStreaks().catch(() => ({})),
+    ]);
     const { players } = data;
 
+    function rankMedal(i) {
+      if (i === 0) return '<span style="font-size:18px;">🥇</span>';
+      if (i === 1) return '<span style="font-size:18px;">🥈</span>';
+      if (i === 2) return '<span style="font-size:18px;">🥉</span>';
+      return `<span style="font-size:14px;font-weight:800;color:var(--text-muted);">${i+1}</span>`;
+    }
+
+    function streakBadge(uid) {
+      const s = streaks[uid] || 0;
+      if (s <= 0) return '';
+      const color = s >= 7 ? '#ea580c' : s >= 3 ? '#f97316' : '#fbbf24';
+      return `<span style="font-size:11px;font-weight:700;color:${color};margin-left:6px;">🔥${s}</span>`;
+    }
+
+
+    // Relative trend: above group avg = ▲, below = ▼
+    const activePlayers = players.filter(p => p.total_quizzes > 0);
+    const groupAvg = activePlayers.length
+      ? activePlayers.reduce((s, p) => s + p.avg_score, 0) / activePlayers.length
+      : 70;
+
+    function trendArrow(avg, hasData) {
+      if (!hasData) return '';
+      if (avg > groupAvg) return '<span style="color:#16a34a;font-size:12px;font-weight:700;margin-left:3px;">▲</span>';
+      if (avg < groupAvg) return '<span style="color:#dc2626;font-size:12px;font-weight:700;margin-left:3px;">▼</span>';
+      return '';
+    }
+
     el.innerHTML = `
-      <h3 style="font-size:15px;font-weight:700;margin-bottom:14px;">Leaderboard</h3>
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:14px;">Top Players</h3>
       <div class="card" style="margin-bottom:24px;">
         ${players.filter(p=>p.total_quizzes>0).length ? players.filter(p=>p.total_quizzes>0).slice(0,5).map((p,i) => `
           <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);">
-            <span style="font-size:20px;min-width:28px;text-align:center;">${['🥇','🥈','🥉','4️⃣','5️⃣'][i]}</span>
+            <div style="min-width:28px;text-align:center;">${rankMedal(i)}</div>
             <div style="flex:1;">
-              <div style="font-size:14px;font-weight:600;">${p.username}</div>
+              <div style="font-size:14px;font-weight:600;">${p.username}${streakBadge(p.id)}</div>
               <div style="font-size:11px;color:var(--text-muted);">${p.total_quizzes} quiz${p.total_quizzes!==1?'es':''} completed</div>
             </div>
             <div style="text-align:right;">
-              <div style="font-size:18px;font-weight:800;">${formatScore(p.avg_score)}</div>
+              <div style="font-size:18px;font-weight:800;">${formatScore(p.avg_score)} ${trendArrow(p.avg_score, true)}</div>
               <div style="font-size:11px;color:var(--text-muted);">avg</div>
             </div>
           </div>`).join('') : '<p style="color:var(--text-muted);font-size:14px;">No quiz data yet.</p>'}
@@ -1626,20 +2036,22 @@ async function loadPlayerProgress() {
       <h3 style="font-size:15px;font-weight:700;margin-bottom:14px;">All Players</h3>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Rank</th><th>Player</th><th>Quizzes</th><th>Avg Score</th><th>Best</th><th>Progress</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th>Rank</th><th>Player</th><th>Streak</th><th>Quizzes</th><th>Avg Score</th><th>Best</th><th>Progress</th><th>Status</th><th></th></tr></thead>
           <tbody>
             ${players.map((p,i) => {
               const hasData = p.total_quizzes > 0;
               const status = !hasData ? ['var(--text-muted)','Inactive'] : p.avg_score>=80 ? ['var(--accent-green)','Elite'] : p.avg_score>=70 ? ['var(--accent-blue)','Good'] : p.avg_score>=60 ? ['var(--accent-gold)','Average'] : ['var(--accent)','Needs Help'];
+              const streak = streaks[p.id] || 0;
               return `<tr>
-                <td style="font-weight:700;color:var(--text-muted);">${hasData ? p.rank : '—'}</td>
+                <td>${hasData ? rankMedal(p.rank-1) : '<span style="color:var(--text-muted)">—</span>'}</td>
                 <td style="font-weight:600;">${p.username}</td>
+                <td>${streak > 0 ? `<span style="color:${streak>=7?'#ea580c':streak>=3?'#f97316':'#fbbf24'};font-weight:700;">🔥 ${streak}d</span>` : '<span style="color:var(--text-muted);font-size:12px;">—</span>'}</td>
                 <td>${p.total_quizzes}</td>
-                <td style="font-weight:700;">${hasData ? formatScore(p.avg_score) : '—'}</td>
+                <td style="font-weight:700;">${hasData ? `${formatScore(p.avg_score)} ${trendArrow(p.avg_score, hasData)}` : '—'}</td>
                 <td>${hasData ? Math.round(p.best_score)+'%' : '—'}</td>
                 <td style="min-width:100px;">${hasData ? `<div class="score-bar-bg"><div class="score-bar-fill" style="width:${p.avg_score}%"></div></div>` : '—'}</td>
                 <td><span style="font-size:12px;font-weight:700;color:${status[0]};">${status[1]}</span></td>
-                <td><button class="btn btn-secondary btn-sm" onclick="openPlayerProfile(${p.id},'${p.username}')"><i class="fa-solid fa-user"></i></button></td>
+                <td><button class="btn btn-sm" style="background:var(--blue);color:#fff;" onclick="openPlayerProfile('${p.id}','${p.username}')"><i class="fa-solid fa-user"></i></button></td>
               </tr>`;
             }).join('')}
           </tbody>
@@ -1668,6 +2080,7 @@ function loadScouting() {
 
 async function refreshScoutingList() {
   const el = document.getElementById('scouting-list');
+  el.innerHTML = skeletonCards(3, 'list');
   try {
     _scReports = await Scouting.getAll();
     if (!_scReports.length) {
@@ -1854,12 +2267,15 @@ async function scSaveReport() {
 }
 
 function openScoutingModal(id) {
-  const r = _scReports.find(x => x.id === id);
+  const r = _scReports.find(x => x.id == id);
   if (!r) return;
   _scViewingId = id;
   document.getElementById('sm-title').textContent = r.title;
   const smPlayerLabel = (() => { try { const c2 = JSON.parse(r.content); if (r.template_type === 'basic' && c2.players?.length) return c2.players.map(p => `#${p.number}`).join(', '); } catch(e){} return r.player_name; })();
-  document.getElementById('sm-meta').textContent = `${smPlayerLabel} · ${formatDate(r.created_at)} · ${r.template_type === 'basic' ? 'Basic Template' : 'Custom Report'}`;
+  const smTypeBadge = r.template_type === 'basic' ? 'Basic Template' : 'Custom Report';
+  document.getElementById('sm-meta').innerHTML = `<span>${smPlayerLabel}</span><span class="pb-vh-dot">·</span><span>${formatDate(r.created_at)}</span><span class="pb-vh-dot">·</span><span>${smTypeBadge}</span>`;
+  const _smDelBtn = document.getElementById('sm-delete-btn');
+  if (_smDelBtn) _smDelBtn.style.display = '';
 
   const c = JSON.parse(r.content);
   let bodyHtml = '';
@@ -1903,11 +2319,15 @@ function openScoutingModal(id) {
   document.getElementById('sm-body').innerHTML = bodyHtml;
   document.getElementById('scouting-modal').style.display = 'flex';
   document.body.style.overflow = 'hidden';
+  _smEscKey = ev => { if (ev.key === 'Escape') closeScoutingModal(); };
+  document.addEventListener('keydown', _smEscKey);
 }
 
+let _smEscKey = null;
 function closeScoutingModal() {
   document.getElementById('scouting-modal').style.display = 'none';
   document.body.style.overflow = '';
+  if (_smEscKey) { document.removeEventListener('keydown', _smEscKey); _smEscKey = null; }
   _scViewingId = null;
 }
 
@@ -2015,7 +2435,7 @@ async function openQuizDrilldown(submissionId, quizTitle) {
       const correct = !!a.is_correct || a.manual_grade === 1;
       const incorrect = a.manual_grade === 0 || (!a.is_correct && !isDP && !isFR);
       const pending = (isDP || isFR) && a.manual_grade === null && !a.is_correct;
-      const statusIcon = correct ? '✔' : pending ? '…' : '✖';
+      const statusIcon = correct ? '<i class="fa-solid fa-check"></i>' : pending ? '<i class="fa-solid fa-hourglass-half"></i>' : '<i class="fa-solid fa-xmark"></i>';
       const statusColor = correct ? '#16a34a' : pending ? '#d97706' : '#dc2626';
       const statusBg = correct ? '#f0fdf4' : pending ? '#fffbeb' : '#fef2f2';
 
@@ -2095,7 +2515,7 @@ let instCurrentFilter = 'all';
 
 async function loadPlaybook() {
   panelLoaded['playbook'] = true;
-  document.getElementById('pb-entries-list').innerHTML = '<div class="loading"><div class="spinner"></div> Loading playbooks...</div>';
+  document.getElementById('pb-entries-list').innerHTML = skeletonCards(4, 'card');
   try {
     pbAllEntries = (await Playbook.getAll()).filter(e => (e.play_category || 'General') !== 'General');
     renderPlaybook();
@@ -2127,7 +2547,7 @@ function renderPlaybook() {
   document.getElementById('pb-count').textContent = `${list.length} entr${list.length !== 1 ? 'ies' : 'y'}`;
 
   if (!list.length) {
-    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📚</div><p>${pbCurrentCatFilter === 'all' && !q ? 'No playbook entries yet. Add your first one above.' : 'No entries match.'}</p></div>`;
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-book"></i></div><p>${pbCurrentCatFilter === 'all' && !q ? 'No playbook entries yet. Add your first one above.' : 'No entries match.'}</p></div>`;
     return;
   }
 
@@ -2137,7 +2557,7 @@ function renderPlaybook() {
   }
 
   const CAT_ORDER = ['Run Plays', 'Pass Plays', '7-on-7 Plays', 'Game Plans'];
-  const CAT_ICONS = { 'Run Plays':'🏃', 'Pass Plays':'🎯', '7-on-7 Plays':'7️⃣', 'Game Plans':'📋' };
+  const CAT_ICONS = { 'Run Plays':'<i class="fa-solid fa-person-running"></i>', 'Pass Plays':'<i class="fa-solid fa-football"></i>', '7-on-7 Plays':'<i class="fa-solid fa-7"></i>', 'Game Plans':'<i class="fa-solid fa-clipboard-list"></i>' };
   const CAT_COLORS = {
     'Run Plays': 'var(--accent-green)',
     'Pass Plays': 'var(--accent-blue)',
@@ -2149,7 +2569,7 @@ function renderPlaybook() {
   const sections = [];
 
   if (pinned.length) {
-    sections.push({ label: 'Pinned Plays', icon: '📌', color: 'var(--accent-gold)', items: pinned });
+    sections.push({ label: 'Pinned Plays', icon: '<i class="fa-solid fa-thumbtack"></i>', color: 'var(--accent-gold)', items: pinned });
   }
 
   for (const cat of CAT_ORDER) {
@@ -2170,33 +2590,32 @@ function renderPlaybook() {
 }
 
 function buildPbCard(e, isCoach) {
-  const iconMap = { image:'🖼️', pdf:'📄', video:'🎬', doc:'📝', file:'📎' };
-  const fileIcon = e.file_category ? (iconMap[e.file_category] || '📎') : '📢';
+  const iconMap = { image:'<i class="fa-solid fa-image"></i>', pdf:'<i class="fa-solid fa-file-pdf"></i>', video:'<i class="fa-solid fa-video"></i>', doc:'<i class="fa-solid fa-file-lines"></i>', file:'<i class="fa-solid fa-paperclip"></i>' };
+  const fileIcon = e.file_category ? (iconMap[e.file_category] || '<i class="fa-solid fa-paperclip"></i>') : null;
   const fileUrl = e.file_category ? `/api/playbook/file/${e.id}` : null;
 
-  let thumbHtml = `<div class="pb-thumb-icon">${fileIcon}</div>`;
+  let thumbHtml = `<div class="pb-thumb-title">${e.title}</div>`;
   if (e.file_category === 'image' && fileUrl) {
     thumbHtml = `<img src="${fileUrl}" alt="${e.title}" loading="lazy" onerror="this.style.display='none'">`;
   } else if (e.file_category === 'pdf') {
-    thumbHtml = `<div class="pb-thumb-icon">📄</div>`;
+    thumbHtml = `<div class="pb-thumb-icon"><i class="fa-solid fa-file-pdf"></i></div>`;
   } else if (e.file_category === 'video') {
-    thumbHtml = `<div class="pb-thumb-icon">🎬</div>`;
+    thumbHtml = `<div class="pb-thumb-icon"><i class="fa-solid fa-video"></i></div>`;
+  } else if (e.file_category) {
+    thumbHtml = `<div class="pb-thumb-icon">${fileIcon}</div>`;
   }
 
   const catSlug = (e.play_category || 'General').toLowerCase().replace(/[^a-z]/g, '-').replace(/-+/g, '-');
-  const canOpen = !!fileUrl;
-  const clickAttr = canOpen ? `onclick="openPbViewer(${e.id})"` : '';
-
   const isOwn = isCoach && e.coach_name === user.username;
 
   return `
     <div class="pb-card ${e.pinned ? 'pinned' : ''}" id="pb-card-${e.id}">
-      <div class="pb-card-thumb" ${clickAttr} style="${canOpen ? 'cursor:pointer;' : ''}">
+      <div class="pb-card-thumb" onclick="openPbViewer(${e.id})" style="cursor:pointer;">
         ${thumbHtml}
-        ${e.pinned ? '<span class="pb-pin-badge">📌 Pinned</span>' : ''}
-        ${canOpen ? '<div class="pb-thumb-overlay"></div>' : ''}
+        ${e.pinned ? '<span class="pb-pin-badge"><i class="fa-solid fa-thumbtack"></i> Pinned</span>' : ''}
+        <div class="pb-thumb-overlay"></div>
       </div>
-      <div class="pb-card-body" ${clickAttr} style="${canOpen ? 'cursor:pointer;' : ''}">
+      <div class="pb-card-body" onclick="openPbViewer(${e.id})" style="cursor:pointer;">
         <div class="pb-card-title">${e.title}</div>
         <div class="pb-card-meta">
           <span class="play-cat-badge ${catSlug}">${e.play_category || 'General'}</span>
@@ -2206,13 +2625,11 @@ function buildPbCard(e, isCoach) {
         ${e.description ? `<div class="pb-card-desc">${e.description}</div>` : ''}
       </div>
       <div class="pb-card-footer" onclick="event.stopPropagation()">
-        ${e.file_category ? `<a href="/api/playbook/download/${e.id}" class="btn btn-secondary btn-sm" download style="font-size:12px;">⬇️ Download</a>` : ''}
-        ${isOwn ? `
-          <button class="pb-pin-btn ${e.pinned ? 'pinned' : ''}" onclick="togglePbPin(${e.id},this)" title="${e.pinned ? 'Unpin' : 'Pin'}">
-            📌 ${e.pinned ? 'Unpin' : 'Pin'}
-          </button>
-          <button class="btn btn-sm" style="margin-left:auto;color:var(--accent);border:1px solid rgba(230,57,70,0.3);background:none;font-size:12px;" onclick="deletePlaybookEntry(${e.id},this)">Delete</button>
-        ` : ''}
+        ${e.file_category ? `<a href="/api/playbook/download/${e.id}" class="btn btn-secondary btn-sm" download style="font-size:12px;"><i class="fa-solid fa-download"></i> Download</a>` : ''}
+        <button class="pb-pin-btn ${e.pinned ? 'pinned' : ''}" onclick="togglePbPin('${e.id}',this)" title="${e.pinned ? 'Unpin' : 'Pin'}">
+          <i class="fa-solid fa-thumbtack"></i> ${e.pinned ? 'Unpin' : 'Pin'}
+        </button>
+        ${isOwn ? `<button class="btn btn-sm" style="margin-left:auto;color:var(--accent);border:1px solid rgba(230,57,70,0.3);background:none;font-size:12px;" onclick="deletePlaybookEntry('${e.id}',this)">Delete</button>` : ''}
       </div>
     </div>`;
 }
@@ -2244,16 +2661,17 @@ function clearFile() {
 }
 
 function getFileIcon(mime) {
-  if (mime.startsWith('image/')) return '🖼️';
-  if (mime === 'application/pdf') return '📄';
-  if (mime.startsWith('video/')) return '🎬';
-  if (mime.includes('word') || mime.includes('presentation') || mime.includes('powerpoint')) return '📝';
-  return '📎';
+  if (mime.startsWith('image/')) return '<i class="fa-solid fa-image"></i>';
+  if (mime === 'application/pdf') return '<i class="fa-solid fa-file-pdf"></i>';
+  if (mime.startsWith('video/')) return '<i class="fa-solid fa-video"></i>';
+  if (mime.includes('word') || mime.includes('presentation') || mime.includes('powerpoint')) return '<i class="fa-solid fa-file-lines"></i>';
+  return '<i class="fa-solid fa-paperclip"></i>';
 }
 
 // Drag and drop
 const dz = document.getElementById('pb-dropzone');
 if (dz) {
+  dz.addEventListener('click', () => document.getElementById('pb-file').click());
   dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
   dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
   dz.addEventListener('drop', e => {
@@ -2271,6 +2689,7 @@ if (dz) {
 }
 const instDz = document.getElementById('inst-dropzone');
 if (instDz) {
+  instDz.addEventListener('click', () => document.getElementById('inst-file').click());
   instDz.addEventListener('dragover', e => { e.preventDefault(); instDz.classList.add('dragover'); });
   instDz.addEventListener('dragleave', () => instDz.classList.remove('dragover'));
   instDz.addEventListener('drop', e => {
@@ -2376,7 +2795,7 @@ async function deletePlaybookEntry(id, btn) {
 
 async function loadInstalls() {
   panelLoaded['installs'] = true;
-  document.getElementById('inst-entries-list').innerHTML = '<div class="loading"><div class="spinner"></div> Loading installs...</div>';
+  document.getElementById('inst-entries-list').innerHTML = skeletonCards(4, 'card');
   try {
     installEntries = (await Playbook.getAll()).filter(e => (e.play_category || 'General') === 'General');
     renderInstalls();
@@ -2400,14 +2819,14 @@ function renderInstalls() {
   if (instCurrentFilter === 'pinned') list = list.filter(e => e.pinned);
   document.getElementById('inst-count').textContent = `${list.length} entr${list.length !== 1 ? 'ies' : 'y'}`;
   if (!list.length) {
-    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🛠️</div><p>${!q && instCurrentFilter === 'all' ? 'No install materials yet. Add your first one above.' : 'No entries match.'}</p></div>`;
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div><p>${!q && instCurrentFilter === 'all' ? 'No install materials yet. Add your first one above.' : 'No entries match.'}</p></div>`;
     return;
   }
   const pinned = list.filter(e => e.pinned);
   const rest   = list.filter(e => !e.pinned);
   const sections = [];
-  if (pinned.length) sections.push({ label: 'Pinned', icon: '📌', color: 'var(--accent-gold)', items: pinned });
-  if (rest.length)   sections.push({ label: 'All Installs', icon: '🛠️', color: 'var(--text-muted)', items: rest });
+  if (pinned.length) sections.push({ label: 'Pinned', icon: '<i class="fa-solid fa-thumbtack"></i>', color: 'var(--accent-gold)', items: pinned });
+  if (rest.length)   sections.push({ label: 'All Installs', icon: '<i class="fa-solid fa-screwdriver-wrench"></i>', color: 'var(--text-muted)', items: rest });
   el.innerHTML = sections.map(s => `
     <div class="pb-section">
       <div class="pb-section-header">
@@ -2421,24 +2840,22 @@ function renderInstalls() {
 }
 
 function buildInstallCard(e) {
-  const iconMap = { image:'🖼️', pdf:'📄', video:'🎬', doc:'📝', file:'📎' };
-  const fileIcon = e.file_category ? (iconMap[e.file_category] || '📎') : '📢';
+  const iconMap = { image:'<i class="fa-solid fa-image"></i>', pdf:'<i class="fa-solid fa-file-pdf"></i>', video:'<i class="fa-solid fa-video"></i>', doc:'<i class="fa-solid fa-file-lines"></i>', file:'<i class="fa-solid fa-paperclip"></i>' };
+  const fileIcon = e.file_category ? (iconMap[e.file_category] || '<i class="fa-solid fa-paperclip"></i>') : null;
   const fileUrl = e.file_category ? `/api/playbook/file/${e.id}` : null;
-  let thumbHtml = `<div class="pb-thumb-icon">${fileIcon}</div>`;
+  let thumbHtml = e.file_category ? `<div class="pb-thumb-icon">${fileIcon}</div>` : `<div class="pb-thumb-title">${e.title}</div>`;
   if (e.file_category === 'image' && fileUrl) {
     thumbHtml = `<img src="${fileUrl}" alt="${e.title}" loading="lazy" onerror="this.style.display='none'">`;
   }
-  const canOpen = !!fileUrl;
-  const clickAttr = canOpen ? `onclick="openInstViewer(${e.id})"` : '';
   const isOwn = e.coach_name === user.username;
   return `
     <div class="pb-card ${e.pinned ? 'pinned' : ''}" id="inst-card-${e.id}">
-      <div class="pb-card-thumb" ${clickAttr} style="${canOpen ? 'cursor:pointer;' : ''}">
+      <div class="pb-card-thumb" onclick="openInstViewer(${e.id})" style="cursor:pointer;">
         ${thumbHtml}
-        ${e.pinned ? '<span class="pb-pin-badge">📌 Pinned</span>' : ''}
-        ${canOpen ? '<div class="pb-thumb-overlay"></div>' : ''}
+        ${e.pinned ? '<span class="pb-pin-badge"><i class="fa-solid fa-thumbtack"></i> Pinned</span>' : ''}
+        <div class="pb-thumb-overlay"></div>
       </div>
-      <div class="pb-card-body" ${clickAttr} style="${canOpen ? 'cursor:pointer;' : ''}">
+      <div class="pb-card-body" onclick="openInstViewer(${e.id})" style="cursor:pointer;">
         <div class="pb-card-title">${e.title}</div>
         <div class="pb-card-meta">
           ${e.week_label ? `<span class="week-badge">${e.week_label}</span>` : ''}
@@ -2447,48 +2864,157 @@ function buildInstallCard(e) {
         ${e.description ? `<div class="pb-card-desc">${e.description}</div>` : ''}
       </div>
       <div class="pb-card-footer" onclick="event.stopPropagation()">
-        ${e.file_category ? `<a href="/api/playbook/download/${e.id}" class="btn btn-secondary btn-sm" download style="font-size:12px;">⬇️ Download</a>` : ''}
-        ${isOwn ? `
-          <button class="pb-pin-btn ${e.pinned ? 'pinned' : ''}" onclick="toggleInstPin(${e.id},this)">📌 ${e.pinned ? 'Unpin' : 'Pin'}</button>
-          <button class="btn btn-sm" style="margin-left:auto;color:var(--accent);border:1px solid rgba(230,57,70,0.3);background:none;font-size:12px;" onclick="deleteInstallEntry(${e.id},this)">Delete</button>
-        ` : ''}
+        ${e.file_category ? `<a href="/api/playbook/download/${e.id}" class="btn btn-secondary btn-sm" download style="font-size:12px;"><i class="fa-solid fa-download"></i> Download</a>` : ''}
+        <button class="pb-pin-btn ${e.pinned ? 'pinned' : ''}" onclick="toggleInstPin('${e.id}',this)"><i class="fa-solid fa-thumbtack"></i> ${e.pinned ? 'Unpin' : 'Pin'}</button>
+        ${isOwn ? `<button class="btn btn-sm" style="margin-left:auto;color:var(--accent);border:1px solid rgba(230,57,70,0.3);background:none;font-size:12px;" onclick="deleteInstallEntry('${e.id}',this)">Delete</button>` : ''}
       </div>
     </div>`;
 }
 
+// ── Install viewer nav state ──────────────────────────────────────
+let _instViewerList = [];
+let _instViewerIdx  = 0;
+let _instNavKey     = null;
+
+function _getInstVisible() {
+  const q = (document.getElementById('inst-search')?.value || '').toLowerCase().trim();
+  let list = installEntries;
+  if (q) list = list.filter(e => e.title.toLowerCase().includes(q));
+  if (instCurrentFilter === 'pinned') list = list.filter(e => e.pinned);
+  return list.filter(e => !!e.file_category);
+}
+
+function _instBuildContent(e) {
+  const fUrl = e.file_url || `/api/playbook/file/${e.id}`;
+  if (e.file_category === 'image')
+    return `<img id="inst-viewer-img" src="${fUrl}" alt="${e.title}" style="transform:scale(1);transition:transform 0.2s;transform-origin:top center;max-width:100%;height:auto;">`;
+  if (e.file_category === 'pdf')
+    return `<iframe src="${fUrl}" style="width:100%;min-height:calc(100vh - 80px);border:none;"></iframe>`;
+  if (e.file_category === 'video')
+    return `<video controls autoplay style="max-width:100%;max-height:calc(100vh - 80px);border-radius:6px;"><source src="${fUrl}" type="${e.file_type}">Your browser does not support video.</video>`;
+  if (e.file_url)
+    return `<div style="padding:40px;text-align:center;color:#fff;"><i class="fa-solid fa-file" style="font-size:48px;margin-bottom:16px;opacity:0.7;display:block;"></i><p style="margin-bottom:20px;">${e.file_name || 'File'}</p><a href="${fUrl}" download class="btn btn-primary" style="display:inline-flex;">Download File</a></div>`;
+  return '';
+}
+
 function openInstViewer(id) {
-  const e = installEntries.find(x => x.id === id);
-  if (!e || !e.file_category) return;
-  const fileUrl = `/api/playbook/file/${id}`;
-  const dlUrl   = `/api/playbook/download/${id}`;
-  let contentHtml = '';
-  if (e.file_category === 'image') {
-    contentHtml = `<img id="inst-viewer-img" src="${fileUrl}" alt="${e.title}" style="transform:scale(1);transition:transform 0.2s;transform-origin:top center;max-width:100%;height:auto;">`;
-  } else if (e.file_category === 'pdf') {
-    contentHtml = `<embed src="${fileUrl}#toolbar=1&navpanes=0&scrollbar=1" type="application/pdf" style="width:100%;min-height:calc(100vh - 80px);border:none;">`;
-  } else if (e.file_category === 'video') {
-    contentHtml = `<video controls autoplay style="max-width:100%;max-height:calc(100vh - 80px);border-radius:6px;"><source src="${fileUrl}" type="${e.file_type}">Your browser does not support video.</video>`;
-  }
-  const isImg = e.file_category === 'image';
+  const e = installEntries.find(x => x.id == id);
+  if (!e) return;
+  if (!e.file_category) { openCoachTextViewer(e, 'install'); return; }
+  _instViewerList = _getInstVisible();
+  _instViewerIdx  = Math.max(0, _instViewerList.findIndex(x => x.id === id));
+  _mountInstViewer();
+}
+
+function _mountInstViewer() {
+  document.getElementById('inst-viewer')?.remove();
+  if (_instNavKey) { document.removeEventListener('keydown', _instNavKey); _instNavKey = null; }
+  const e = _instViewerList[_instViewerIdx];
+  if (!e) return;
+  const isImg   = e.file_category === 'image';
+  const dlUrl   = `/api/playbook/download/${e.id}`;
+  const total   = _instViewerList.length;
+  const hasPrev = _instViewerIdx > 0;
+  const hasNext = _instViewerIdx < total - 1;
+  const isOwn   = e.coach_name === user.username;
   let _zoom = 1;
+
+  const metaParts = [
+    e.coach_name ? `<span>${e.coach_name}</span>` : '',
+    e.week_label ? `<span class="pb-vh-dot">·</span><span>${e.week_label}</span>` : '',
+    `<span class="pb-vh-dot">·</span><span>${formatDate(e.created_at)}</span>`,
+  ].filter(Boolean).join('');
+
   const overlay = document.createElement('div');
   overlay.className = 'pb-viewer-overlay';
-  overlay.id = 'inst-viewer';
+  overlay.id        = 'inst-viewer';
   overlay.innerHTML = `
     <div class="pb-viewer-toolbar">
-      <span class="pb-viewer-toolbar-title">${e.title}</span>
-      ${isImg ? `<div class="pb-zoom-controls"><button class="pb-viewer-btn" id="inst-zoom-out">−</button><span class="pb-zoom-level" id="inst-zoom-label">100%</span><button class="pb-viewer-btn" id="inst-zoom-in">+</button></div>` : ''}
-      <a href="${dlUrl}" class="pb-viewer-btn" download>⬇️ Download</a>
-      <button class="pb-viewer-btn close-btn" onclick="document.getElementById('inst-viewer').remove();document.body.style.overflow=''">✕ Close</button>
+      <div class="pb-vh-info">
+        <div class="pb-vh-title">${e.title}</div>
+        <div class="pb-vh-meta">${metaParts}</div>
+      </div>
+      ${total > 1 ? `<span class="pb-vh-counter">${_instViewerIdx + 1} / ${total}</span>` : ''}
+      <div class="pb-vh-actions">
+        ${isImg ? `<div class="pb-vh-zoom"><button class="pb-vh-btn" id="inst-zoom-out" title="Zoom out"><i class="fa-solid fa-minus"></i></button><span class="pb-vh-zoom-label" id="inst-zoom-label">100%</span><button class="pb-vh-btn" id="inst-zoom-in" title="Zoom in"><i class="fa-solid fa-plus"></i></button></div><div class="pb-vh-divider"></div>` : ''}
+        <a href="${dlUrl}" class="pb-vh-btn" download title="Download"><i class="fa-solid fa-download"></i></a>
+        ${isOwn ? `
+          <button class="pb-vh-btn ${e.pinned ? 'pinned' : ''}" id="inst-vw-pin" title="${e.pinned ? 'Unpin' : 'Pin'}"><i class="fa-solid fa-thumbtack"></i></button>
+          <button class="pb-vh-btn danger" id="inst-vw-del" title="Delete"><i class="fa-solid fa-trash"></i></button>` : ''}
+        <div class="pb-vh-divider"></div>
+        <button class="pb-vh-btn" id="inst-close-btn" title="Close (Esc)"><i class="fa-solid fa-xmark"></i></button>
+      </div>
     </div>
-    <div class="pb-viewer-content">${contentHtml}</div>`;
+    <div class="pb-viewer-content ${isImg ? 'center-v' : ''}" id="inst-viewer-content">${_instBuildContent(e)}</div>
+    ${total > 1 ? `
+    <button class="pb-nav-btn pb-nav-prev" id="inst-nav-prev" ${!hasPrev ? 'disabled' : ''}><i class="fa-solid fa-chevron-left"></i></button>
+    <button class="pb-nav-btn pb-nav-next" id="inst-nav-next" ${!hasNext ? 'disabled' : ''}><i class="fa-solid fa-chevron-right"></i></button>` : ''}`;
+
+  const closeInst = () => { overlay.remove(); document.body.style.overflow = ''; if (_instNavKey) { document.removeEventListener('keydown', _instNavKey); _instNavKey = null; } };
+  overlay.querySelector('#inst-close-btn').addEventListener('click', closeInst);
+
   if (isImg) {
-    overlay.querySelector('#inst-zoom-in').onclick  = () => { _zoom = Math.min(4,_zoom+0.25); overlay.querySelector('#inst-viewer-img').style.transform=`scale(${_zoom})`; overlay.querySelector('#inst-zoom-label').textContent=Math.round(_zoom*100)+'%'; };
-    overlay.querySelector('#inst-zoom-out').onclick = () => { _zoom = Math.max(0.25,_zoom-0.25); overlay.querySelector('#inst-viewer-img').style.transform=`scale(${_zoom})`; overlay.querySelector('#inst-zoom-label').textContent=Math.round(_zoom*100)+'%'; };
+    overlay.querySelector('#inst-zoom-in').onclick  = () => { _zoom = Math.min(4, _zoom + 0.25); overlay.querySelector('#inst-viewer-img').style.transform = `scale(${_zoom})`; overlay.querySelector('#inst-zoom-label').textContent = Math.round(_zoom * 100) + '%'; };
+    overlay.querySelector('#inst-zoom-out').onclick = () => { _zoom = Math.max(0.25, _zoom - 0.25); overlay.querySelector('#inst-viewer-img').style.transform = `scale(${_zoom})`; overlay.querySelector('#inst-zoom-label').textContent = Math.round(_zoom * 100) + '%'; };
   }
-  overlay.addEventListener('keydown', ev => { if (ev.key === 'Escape') { overlay.remove(); document.body.style.overflow=''; } });
+
+  if (isOwn) {
+    const pinBtn = overlay.querySelector('#inst-vw-pin');
+    pinBtn.addEventListener('click', async () => {
+      pinBtn.disabled = true;
+      try {
+        const res = await Playbook.togglePin(e.id);
+        const entry = installEntries.find(x => x.id === e.id);
+        if (entry) entry.pinned = res.pinned;
+        e.pinned = res.pinned;
+        pinBtn.classList.toggle('pinned', res.pinned);
+        pinBtn.title = res.pinned ? 'Unpin' : 'Pin';
+        renderInstalls();
+      } catch(err) { alert(err.message); }
+      pinBtn.disabled = false;
+    });
+    overlay.querySelector('#inst-vw-del').addEventListener('click', async () => {
+      if (!confirm('Delete this install entry and its file?')) return;
+      try {
+        await Playbook.delete(e.id);
+        installEntries = installEntries.filter(x => x.id !== e.id);
+        _instViewerList = _instViewerList.filter(x => x.id !== e.id);
+        renderInstalls();
+        if (_instViewerList.length === 0) { closeInst(); return; }
+        if (_instViewerIdx >= _instViewerList.length) _instViewerIdx = _instViewerList.length - 1;
+        _mountInstViewer();
+      } catch(err) { alert(err.message); }
+    });
+  }
+
+  if (total > 1) {
+    overlay.querySelector('#inst-nav-prev').addEventListener('click', () => navigateInstViewer(-1));
+    overlay.querySelector('#inst-nav-next').addEventListener('click', () => navigateInstViewer(1));
+  }
+
+  _instNavKey = ev => {
+    if (ev.key === 'Escape') closeInst();
+    if (ev.key === 'ArrowLeft')  navigateInstViewer(-1);
+    if (ev.key === 'ArrowRight') navigateInstViewer(1);
+  };
+  document.addEventListener('keydown', _instNavKey);
+
+  let _tx = null;
+  overlay.addEventListener('touchstart', ev => { _tx = ev.touches[0].clientX; }, { passive: true });
+  overlay.addEventListener('touchend', ev => { if (_tx === null) return; const dx = ev.changedTouches[0].clientX - _tx; if (Math.abs(dx) > 50) navigateInstViewer(dx < 0 ? 1 : -1); _tx = null; });
+
   document.body.appendChild(overlay);
   document.body.style.overflow = 'hidden';
+}
+
+function navigateInstViewer(dir) {
+  const next = _instViewerIdx + dir;
+  if (next < 0 || next >= _instViewerList.length) return;
+  const c = document.getElementById('inst-viewer-content');
+  if (!c) return;
+  c.style.transition = 'opacity 0.15s';
+  c.style.opacity = '0';
+  setTimeout(() => { _instViewerIdx = next; _mountInstViewer(); }, 140);
 }
 
 async function toggleInstPin(id, btn) {
@@ -2548,25 +3074,24 @@ async function uploadInstallEntry() {
   formData.append('play_category', 'General');
   const fileInput = document.getElementById('inst-file');
   const hasFile = !!fileInput.files[0];
-  let ticker = null;
   if (hasFile) {
     formData.append('file', fileInput.files[0]);
-    const prog = document.getElementById('inst-progress');
-    const bar  = document.getElementById('inst-progress-bar');
-    prog.style.display = 'block';
-    let pct = 0;
-    ticker = setInterval(() => { pct = Math.min(pct + 8, 85); bar.style.width = pct + '%'; }, 150);
+    document.getElementById('inst-progress').style.display = 'block';
+    document.getElementById('inst-progress-bar').style.width = '40%';
   }
   try {
     const entry = await Playbook.upload(formData);
-    if (ticker) { clearInterval(ticker); document.getElementById('inst-progress-bar').style.width='100%'; setTimeout(()=>{ document.getElementById('inst-progress').style.display='none'; document.getElementById('inst-progress-bar').style.width='0%'; },500); }
+    if (hasFile) {
+      document.getElementById('inst-progress-bar').style.width = '100%';
+      setTimeout(() => { document.getElementById('inst-progress').style.display = 'none'; document.getElementById('inst-progress-bar').style.width = '0%'; }, 500);
+    }
     installEntries.unshift(entry);
     resetInstForm();
     renderInstalls();
     btnState(btn, 'success', 'Posted!');
     showAlert('inst-alert', 'Install posted!', 'success');
   } catch (err) {
-    if (ticker) { clearInterval(ticker); document.getElementById('inst-progress').style.display='none'; }
+    document.getElementById('inst-progress').style.display = 'none';
     btnState(btn, 'error', '✖ Error — try again');
     showAlert('inst-alert', err.message, 'error');
   }
@@ -2584,53 +3109,208 @@ async function togglePbPin(id, btn) {
 
 let _pbViewerZoom = 1;
 
-function openPbViewer(id) {
-  const e = pbAllEntries.find(x => x.id === id);
-  if (!e || !e.file_category) return;
-  _pbViewerZoom = 1;
+function openCoachTextViewer(e, type) {
+  document.getElementById('coach-text-viewer')?.remove();
+  const isOwn = e.coach_name === user.username;
+  const metaParts = [
+    e.coach_name ? `<span>${e.coach_name}</span>` : '',
+    e.week_label ? `<span class="pb-vh-dot">·</span><span>${e.week_label}</span>` : '',
+    `<span class="pb-vh-dot">·</span><span>${formatDate(e.created_at)}</span>`,
+  ].filter(Boolean).join('');
 
-  const fileUrl = `/api/playbook/file/${id}`;
-  const dlUrl   = `/api/playbook/download/${id}`;
+  const overlay = document.createElement('div');
+  overlay.id        = 'coach-text-viewer';
+  overlay.className = 'pb-viewer-overlay light';
+  overlay.innerHTML = `
+    <div class="pb-viewer-toolbar">
+      <div class="pb-vh-info">
+        <div class="pb-vh-title">${e.title}</div>
+        <div class="pb-vh-meta">${metaParts}</div>
+      </div>
+      <div class="pb-vh-actions">
+        ${isOwn ? `<button class="pb-vh-btn danger" id="ctv-del-btn" title="Delete"><i class="fa-solid fa-trash"></i></button><div class="pb-vh-divider"></div>` : ''}
+        <button class="pb-vh-btn" id="ctv-close-btn" title="Close (Esc)"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+    <div class="pb-viewer-content">
+      <div class="pb-viewer-text-inner">
+        ${e.description
+          ? `<div style="font-size:15px;line-height:1.8;color:#1f2937;white-space:pre-wrap;">${e.description}</div>`
+          : '<p style="color:#9ca3af;font-size:14px;">No description provided.</p>'}
+      </div>
+    </div>`;
 
-  let contentHtml = '';
-  if (e.file_category === 'image') {
-    contentHtml = `<img id="pb-viewer-img" src="${fileUrl}" alt="${e.title}" style="transform:scale(1);transition:transform 0.2s;transform-origin:top center;max-width:100%;height:auto;">`;
-  } else if (e.file_category === 'pdf') {
-    contentHtml = `<embed src="${fileUrl}#toolbar=1&navpanes=0&scrollbar=1" type="application/pdf" style="width:100%;min-height:calc(100vh - 80px);border:none;">`;
-  } else if (e.file_category === 'video') {
-    contentHtml = `<video controls autoplay style="max-width:100%;max-height:calc(100vh - 80px);border-radius:6px;"><source src="${fileUrl}" type="${e.file_type}">Your browser does not support video.</video>`;
+  let _ctvKey = null;
+  const closeCtv = () => { overlay.remove(); document.body.style.overflow = ''; if (_ctvKey) { document.removeEventListener('keydown', _ctvKey); _ctvKey = null; } };
+  overlay.querySelector('#ctv-close-btn').addEventListener('click', closeCtv);
+
+  if (isOwn) {
+    overlay.querySelector('#ctv-del-btn').addEventListener('click', async () => {
+      if (!confirm('Delete this entry?')) return;
+      try {
+        await Playbook.delete(e.id);
+        if (type === 'playbook') { pbAllEntries = pbAllEntries.filter(x => x.id !== e.id); renderPlaybook(); }
+        else { installEntries = installEntries.filter(x => x.id !== e.id); renderInstalls(); }
+        closeCtv();
+      } catch(err) { alert(err.message); }
+    });
   }
 
-  const isImg = e.file_category === 'image';
-  const zoomControls = isImg ? `
-    <div class="pb-zoom-controls">
-      <button class="pb-viewer-btn" onclick="pbZoom(-0.25)">−</button>
-      <span class="pb-zoom-level" id="pb-zoom-label">100%</span>
-      <button class="pb-viewer-btn" onclick="pbZoom(0.25)">+</button>
-    </div>` : '';
+  _ctvKey = ev => { if (ev.key === 'Escape') closeCtv(); };
+  document.addEventListener('keydown', _ctvKey);
+  document.body.appendChild(overlay);
+  document.body.style.overflow = 'hidden';
+}
+
+// ── Playbook viewer nav state ─────────────────────────────────────
+let _pbViewerList = [];
+let _pbViewerIdx  = 0;
+let _pbNavKey     = null;
+
+function _getPbVisible() {
+  const q = (document.getElementById('pb-search')?.value || '').toLowerCase().trim();
+  let list = pbAllEntries.filter(e => (e.play_category || 'General') !== 'General');
+  if (q) list = list.filter(e => e.title.toLowerCase().includes(q));
+  if (pbCurrentCatFilter === 'pinned') list = list.filter(e => e.pinned);
+  else if (pbCurrentCatFilter !== 'all') list = list.filter(e => (e.play_category || 'General') === pbCurrentCatFilter);
+  return list.filter(e => !!e.file_category);
+}
+
+function _pbBuildContent(e) {
+  const fUrl = e.file_url || `/api/playbook/file/${e.id}`;
+  if (e.file_category === 'image')
+    return `<img id="pb-viewer-img" src="${fUrl}" alt="${e.title}" style="transform:scale(1);transition:transform 0.2s;transform-origin:top center;max-width:100%;height:auto;">`;
+  if (e.file_category === 'pdf')
+    return `<iframe src="${fUrl}" style="width:100%;min-height:calc(100vh - 80px);border:none;"></iframe>`;
+  if (e.file_category === 'video')
+    return `<video controls autoplay style="max-width:100%;max-height:calc(100vh - 80px);border-radius:6px;"><source src="${fUrl}" type="${e.file_type}">Your browser does not support video.</video>`;
+  if (e.file_url)
+    return `<div style="padding:40px;text-align:center;color:#fff;"><i class="fa-solid fa-file" style="font-size:48px;margin-bottom:16px;opacity:0.7;display:block;"></i><p style="margin-bottom:20px;">${e.file_name || 'File'}</p><a href="${fUrl}" download class="btn btn-primary" style="display:inline-flex;">Download File</a></div>`;
+  return '';
+}
+
+function openPbViewer(id) {
+  const e = pbAllEntries.find(x => x.id == id);
+  if (!e) return;
+  if (!e.file_category) { openCoachTextViewer(e, 'playbook'); return; }
+  _pbViewerList = _getPbVisible();
+  _pbViewerIdx  = Math.max(0, _pbViewerList.findIndex(x => x.id === id));
+  _mountPbViewer();
+}
+
+function _mountPbViewer() {
+  document.getElementById('pb-viewer')?.remove();
+  if (_pbNavKey) { document.removeEventListener('keydown', _pbNavKey); _pbNavKey = null; }
+  const e = _pbViewerList[_pbViewerIdx];
+  if (!e) return;
+  _pbViewerZoom = 1;
+  const isImg   = e.file_category === 'image';
+  const dlUrl   = `/api/playbook/download/${e.id}`;
+  const total   = _pbViewerList.length;
+  const hasPrev = _pbViewerIdx > 0;
+  const hasNext = _pbViewerIdx < total - 1;
+  const isOwn   = e.coach_name === user.username;
+
+  const metaParts = [
+    e.coach_name ? `<span>${e.coach_name}</span>` : '',
+    e.play_category && e.play_category !== 'General' ? `<span class="pb-vh-dot">·</span><span>${e.play_category}</span>` : '',
+    e.week_label ? `<span class="pb-vh-dot">·</span><span>${e.week_label}</span>` : '',
+    `<span class="pb-vh-dot">·</span><span>${formatDate(e.created_at)}</span>`,
+  ].filter(Boolean).join('');
 
   const overlay = document.createElement('div');
   overlay.className = 'pb-viewer-overlay';
-  overlay.id = 'pb-viewer';
+  overlay.id        = 'pb-viewer';
   overlay.innerHTML = `
     <div class="pb-viewer-toolbar">
-      <span class="pb-viewer-toolbar-title">${e.title}</span>
-      ${zoomControls}
-      <a href="${dlUrl}" class="pb-viewer-btn" download>⬇️ Download</a>
-      <button class="pb-viewer-btn close-btn" onclick="closePbViewer()">✕ Close</button>
+      <div class="pb-vh-info">
+        <div class="pb-vh-title">${e.title}</div>
+        <div class="pb-vh-meta">${metaParts}</div>
+      </div>
+      ${total > 1 ? `<span class="pb-vh-counter">${_pbViewerIdx + 1} / ${total}</span>` : ''}
+      <div class="pb-vh-actions">
+        ${isImg ? `<div class="pb-vh-zoom"><button class="pb-vh-btn" id="pb-zoom-out" title="Zoom out"><i class="fa-solid fa-minus"></i></button><span class="pb-vh-zoom-label" id="pb-zoom-label">100%</span><button class="pb-vh-btn" id="pb-zoom-in" title="Zoom in"><i class="fa-solid fa-plus"></i></button></div><div class="pb-vh-divider"></div>` : ''}
+        <a href="${dlUrl}" class="pb-vh-btn" download title="Download"><i class="fa-solid fa-download"></i></a>
+        ${isOwn ? `
+          <button class="pb-vh-btn ${e.pinned ? 'pinned' : ''}" id="pb-vw-pin" title="${e.pinned ? 'Unpin' : 'Pin'}"><i class="fa-solid fa-thumbtack"></i></button>
+          <button class="pb-vh-btn danger" id="pb-vw-del" title="Delete"><i class="fa-solid fa-trash"></i></button>` : ''}
+        <div class="pb-vh-divider"></div>
+        <button class="pb-vh-btn" onclick="closePbViewer()" title="Close (Esc)"><i class="fa-solid fa-xmark"></i></button>
+      </div>
     </div>
-    <div class="pb-viewer-content" id="pb-viewer-content">${contentHtml}</div>`;
+    <div class="pb-viewer-content ${isImg ? 'center-v' : ''}" id="pb-viewer-content">${_pbBuildContent(e)}</div>
+    ${total > 1 ? `
+    <button class="pb-nav-btn pb-nav-prev" id="pb-nav-prev" ${!hasPrev ? 'disabled' : ''}><i class="fa-solid fa-chevron-left"></i></button>
+    <button class="pb-nav-btn pb-nav-next" id="pb-nav-next" ${!hasNext ? 'disabled' : ''}><i class="fa-solid fa-chevron-right"></i></button>` : ''}`;
 
-  overlay.addEventListener('keydown', ev => { if (ev.key === 'Escape') closePbViewer(); });
+  if (isImg) {
+    overlay.querySelector('#pb-zoom-in').onclick  = () => pbZoom(0.25);
+    overlay.querySelector('#pb-zoom-out').onclick = () => pbZoom(-0.25);
+  }
+
+  if (isOwn) {
+    const pinBtn = overlay.querySelector('#pb-vw-pin');
+    pinBtn.addEventListener('click', async () => {
+      pinBtn.disabled = true;
+      try {
+        const res = await Playbook.togglePin(e.id);
+        const entry = pbAllEntries.find(x => x.id === e.id);
+        if (entry) entry.pinned = res.pinned;
+        e.pinned = res.pinned;
+        pinBtn.classList.toggle('pinned', res.pinned);
+        pinBtn.title = res.pinned ? 'Unpin' : 'Pin';
+        renderPlaybook();
+      } catch(err) { alert(err.message); }
+      pinBtn.disabled = false;
+    });
+    overlay.querySelector('#pb-vw-del').addEventListener('click', async () => {
+      if (!confirm('Delete this playbook entry and its file?')) return;
+      try {
+        await Playbook.delete(e.id);
+        pbAllEntries = pbAllEntries.filter(x => x.id !== e.id);
+        _pbViewerList = _pbViewerList.filter(x => x.id !== e.id);
+        renderPlaybook();
+        if (_pbViewerList.length === 0) { closePbViewer(); return; }
+        if (_pbViewerIdx >= _pbViewerList.length) _pbViewerIdx = _pbViewerList.length - 1;
+        _mountPbViewer();
+      } catch(err) { alert(err.message); }
+    });
+  }
+
+  if (total > 1) {
+    overlay.querySelector('#pb-nav-prev').addEventListener('click', () => navigatePbViewer(-1));
+    overlay.querySelector('#pb-nav-next').addEventListener('click', () => navigatePbViewer(1));
+  }
+
+  _pbNavKey = ev => {
+    if (ev.key === 'Escape') closePbViewer();
+    if (ev.key === 'ArrowLeft')  navigatePbViewer(-1);
+    if (ev.key === 'ArrowRight') navigatePbViewer(1);
+  };
+  document.addEventListener('keydown', _pbNavKey);
+
+  let _tx = null;
+  overlay.addEventListener('touchstart', ev => { _tx = ev.touches[0].clientX; }, { passive: true });
+  overlay.addEventListener('touchend', ev => { if (_tx === null) return; const dx = ev.changedTouches[0].clientX - _tx; if (Math.abs(dx) > 50) navigatePbViewer(dx < 0 ? 1 : -1); _tx = null; });
+
   document.body.appendChild(overlay);
   document.body.style.overflow = 'hidden';
-  overlay.focus();
+}
+
+function navigatePbViewer(dir) {
+  const next = _pbViewerIdx + dir;
+  if (next < 0 || next >= _pbViewerList.length) return;
+  const c = document.getElementById('pb-viewer-content');
+  if (!c) return;
+  c.style.transition = 'opacity 0.15s';
+  c.style.opacity = '0';
+  setTimeout(() => { _pbViewerIdx = next; _mountPbViewer(); }, 140);
 }
 
 function closePbViewer() {
-  const v = document.getElementById('pb-viewer');
-  if (v) v.remove();
+  document.getElementById('pb-viewer')?.remove();
   document.body.style.overflow = '';
+  if (_pbNavKey) { document.removeEventListener('keydown', _pbNavKey); _pbNavKey = null; }
 }
 
 function pbZoom(delta) {
@@ -2672,6 +3352,1376 @@ document.getElementById('nav').addEventListener('click', e => {
   const panel = targetUrl.searchParams.get('panel');
   if (panel) showPanel(panel);
 });
+
+// ── Whiteboard ─────────────────────────────────────────────────────
+const WB_FIELD_LOS = 0.70;
+let wbCanvas = null;
+let wbMode = 'select';
+let wbLineState = null;
+let wbEditingId = null;
+
+const WB_KEY = `playiq_wb_${getUser().id}`;
+function wbLoad() { return JSON.parse(localStorage.getItem(WB_KEY) || '[]'); }
+function wbPersist(d) { localStorage.setItem(WB_KEY, JSON.stringify(d)); }
+
+function makeArrow(canvas, x1, y1, x2, y2, color) {
+  const dx = x2 - x1, dy = y2 - y1;
+  if (Math.sqrt(dx * dx + dy * dy) < 4) return;
+  const angle = Math.atan2(dy, dx);
+  const sz = 11;
+  canvas.add(new fabric.Triangle({
+    left: x2 - (sz / 2) * Math.cos(angle),
+    top:  y2 - (sz / 2) * Math.sin(angle),
+    originX: 'center', originY: 'center',
+    width: sz * 0.65, height: sz,
+    fill: color, strokeWidth: 0,
+    angle: angle * 180 / Math.PI + 90,
+    selectable: false, evented: false, _drawArrow: true,
+  }));
+}
+
+// ── Field drawing helpers (mirrors player draw system) ───────────
+function wbDrawField(canvas, W, H) {
+  const objs = [];
+  const LOS_Y = H * WB_FIELD_LOS;
+  const pixPer5 = H / 7;
+  for (const x of [1, W-1]) objs.push(new fabric.Line([x,0,x,H], { stroke:'rgba(255,255,255,0.5)', strokeWidth:2, selectable:false, evented:false }));
+  for (const y of [1, H-1]) objs.push(new fabric.Line([0,y,W,y], { stroke:'rgba(255,255,255,0.35)', strokeWidth:2, selectable:false, evented:false }));
+  for (let yd = 5; yd <= 30; yd += 5) {
+    const y = LOS_Y - (yd/5)*pixPer5;
+    if (y < 2) break;
+    objs.push(new fabric.Line([0,y,W,y], { stroke:'rgba(255,255,255,0.18)', strokeWidth:1, selectable:false, evented:false }));
+    for (const xf of [0.33, 0.67]) objs.push(new fabric.Line([W*xf-5,y,W*xf+5,y], { stroke:'rgba(255,255,255,0.3)', strokeWidth:1.5, selectable:false, evented:false }));
+    objs.push(new fabric.Text(String(yd), { left:6, top:y-8, fontSize:9, fill:'rgba(255,255,255,0.3)', selectable:false, evented:false }));
+  }
+  for (let yd = 5; yd <= 10; yd += 5) {
+    const y = LOS_Y + (yd/5)*pixPer5;
+    if (y > H-2) break;
+    objs.push(new fabric.Line([0,y,W,y], { stroke:'rgba(255,255,255,0.1)', strokeWidth:1, selectable:false, evented:false }));
+  }
+  objs.push(new fabric.Line([0,LOS_Y,W,LOS_Y], { stroke:'#ffd700', strokeWidth:2.5, strokeDashArray:[10,6], selectable:false, evented:false }));
+  objs.push(new fabric.Text('LOS', { left:W-6, top:LOS_Y-14, fontSize:10, fill:'#ffd700', fontWeight:'bold', originX:'right', selectable:false, evented:false }));
+  objs.push(new fabric.Text('▲ ATTACK', { left:W/2, top:10, fontSize:9, fill:'rgba(255,255,255,0.22)', fontWeight:'bold', originX:'center', selectable:false, evented:false }));
+  canvas.add(...objs);
+}
+
+function wbAddPlayer(canvas, x, y, side, label, shape) {
+  shape = shape || 'circle';
+  label = (label || '').toUpperCase().slice(0,4);
+  const isOff = side === 'offense';
+  const color = isOff ? '#3b9ede' : '#e63946';
+  const R = Math.max(4, Math.round(canvas.width / 80)); // ~8-10px diameter
+  let shapeObj;
+  if (shape === 'square') {
+    shapeObj = new fabric.Rect({ width:R*2, height:R*2, rx:3, ry:3, fill:color, stroke:'#fff', strokeWidth:1.5, originX:'center', originY:'center' });
+  } else {
+    shapeObj = new fabric.Circle({ radius:R, fill:color, stroke:'#fff', strokeWidth:1.5, originX:'center', originY:'center' });
+  }
+  const fs = label.length > 2 ? Math.max(7,R-3) : Math.max(8,R-1);
+  const textObj = new fabric.Text(label, { fontSize:fs, fontWeight:'bold', fill:'#fff', fontFamily:'Arial,sans-serif', originX:'center', originY:'center' });
+  const group = new fabric.Group([shapeObj, textObj], { left:x-R, top:y-R, hasControls:false, hasBorders:true, borderColor:'rgba(255,255,255,0.6)', cornerColor:'#fff' });
+  group._playerType = side; group._playerLabel = label; group._playerShape = shape;
+  canvas.add(group); canvas.renderAll(); return group;
+}
+
+function wbRebuildLabel(canvas, group, newLabel) {
+  const cx = group.left + (group.width||30)/2;
+  const cy = group.top  + (group.height||30)/2;
+  const side = group._playerType, shape = group._playerShape || 'circle';
+  canvas.remove(group);
+  const next = wbAddPlayer(canvas, cx, cy, side, newLabel, shape);
+  canvas.setActiveObject(next); canvas.renderAll();
+}
+
+function wbPreloadOLine() {
+  if (!wbCanvas) return;
+  const W = wbCanvas.width, H = wbCanvas.height;
+  const R = Math.max(8, Math.round(W/42));
+  const LOS_Y = H * WB_FIELD_LOS;
+  const cx = W/2, gap = R*3, y = LOS_Y + R + 6;
+  [{ label:'LT', dx:-2*gap, shape:'circle' }, { label:'LG', dx:-1*gap, shape:'circle' }, { label:'C', dx:0, shape:'square' }, { label:'RG', dx:+1*gap, shape:'circle' }, { label:'RT', dx:+2*gap, shape:'circle' }]
+    .forEach(p => wbAddPlayer(wbCanvas, cx+p.dx, y, 'offense', p.label, p.shape));
+}
+
+function wbPreloadDLine() {
+  if (!wbCanvas) return;
+  const W = wbCanvas.width, H = wbCanvas.height;
+  const R = Math.max(8, Math.round(W/42));
+  const LOS_Y = H * WB_FIELD_LOS;
+  const cx = W/2, gap = R*3, y = LOS_Y - R - 6;
+  [{ label:'DE', dx:-1.5*gap }, { label:'DT', dx:-0.5*gap }, { label:'DT', dx:+0.5*gap }, { label:'DE', dx:+1.5*gap }]
+    .forEach(p => wbAddPlayer(wbCanvas, cx+p.dx, y, 'defense', p.label, 'circle'));
+  wbCanvas.renderAll();
+}
+
+function wbDeleteSelected() {
+  if (!wbCanvas) return;
+  const active = wbCanvas.getActiveObject();
+  if (active) { wbCanvas.remove(active); wbCanvas.discardActiveObject(); wbCanvas.renderAll(); }
+}
+
+// ── Core whiteboard functions ────────────────────────────────────
+function wbGetDrawModal() {
+  return document.getElementById('wb-draw-modal');
+}
+
+function wbNewDrawing() {
+  wbEditingId = null;
+  const modal = wbGetDrawModal();
+  if (!modal) return;
+  modal.style.display = 'flex';
+  const titleInput = document.getElementById('wb-title-input');
+  if (titleInput) titleInput.value = '';
+  const defSel = document.getElementById('wb-defense-select');
+  if (defSel) defSel.value = 'none';
+  requestAnimationFrame(() => {
+    try { wbInitCanvas(); } catch(e) { console.error('wbInitCanvas error:', e); }
+    setTimeout(() => { const t = document.getElementById('wb-title-input'); if (t) t.focus(); }, 80);
+  });
+}
+
+function wbInitCanvas(loadJSON) {
+  const wrap = document.getElementById('wb-field-wrap');
+  const W = Math.max(280, wrap.clientWidth || 380);
+  const H = Math.max(400, wrap.clientHeight || Math.round(W * 1.4));
+  if (wbCanvas) { wbCanvas.dispose(); wbCanvas = null; wbLineState = null; }
+  wrap.innerHTML = '<canvas id="wb-canvas"></canvas>';
+  wbCanvas = new fabric.Canvas('wb-canvas', { width:W, height:H, backgroundColor:'#174d0f', selection:true });
+
+  if (loadJSON) {
+    wbCanvas.loadFromJSON(JSON.parse(loadJSON), () => wbCanvas.renderAll());
+  } else {
+    wbDrawField(wbCanvas, W, H);
+    wbPreloadOLine();
+  }
+
+  wbMode = 'select';
+  ['select','offense','defense','route','line'].forEach(m => { const b = document.getElementById(`wb-btn-${m}`); if (b) b.classList.toggle('active', m === 'select'); });
+  wbCanvas.isDrawingMode = false;
+
+  wbCanvas.on('mouse:down', (opt) => {
+    if (wbMode === 'select' || wbMode === 'route') return;
+    const p = wbCanvas.getPointer(opt.e);
+    if (wbMode === 'line') {
+      const now = Date.now();
+      if (!wbLineState) {
+        const preview = new fabric.Line([p.x,p.y,p.x,p.y], { stroke:'#22c55e', strokeWidth:2.5, strokeLineCap:'round', strokeDashArray:[6,4], selectable:false, evented:false, _lineTool:true, opacity:0.75 });
+        wbCanvas.add(preview); wbCanvas.renderAll();
+        wbLineState = { points:[{x:p.x,y:p.y}], segments:[], previewLine:preview, lastClickTime:now };
+      } else if (now - wbLineState.lastClickTime < 350) {
+        wbCanvas.remove(wbLineState.previewLine);
+        const pts = wbLineState.points;
+        if (pts.length >= 2) makeArrow(wbCanvas, pts[pts.length-2].x, pts[pts.length-2].y, pts[pts.length-1].x, pts[pts.length-1].y, '#22c55e');
+        wbCanvas.renderAll();
+        wbLineState = null;
+      } else {
+        const last = wbLineState.points[wbLineState.points.length-1];
+        const seg = new fabric.Line([last.x,last.y,p.x,p.y], { stroke:'#22c55e', strokeWidth:2.5, strokeLineCap:'round', strokeLineJoin:'round', selectable:false, evented:false, _drawLine:true });
+        wbCanvas.remove(wbLineState.previewLine);
+        const preview = new fabric.Line([p.x,p.y,p.x,p.y], { stroke:'#22c55e', strokeWidth:2.5, strokeLineCap:'round', strokeDashArray:[6,4], selectable:false, evented:false, _lineTool:true, opacity:0.75 });
+        wbCanvas.add(seg, preview); wbCanvas.renderAll();
+        wbLineState.points.push({x:p.x,y:p.y}); wbLineState.segments.push(seg);
+        wbLineState.previewLine = preview; wbLineState.lastClickTime = now;
+      }
+      return;
+    }
+    if (opt.target) return;
+    if (wbMode === 'offense') wbAddPlayer(wbCanvas, p.x, p.y, 'offense', '');
+    else if (wbMode === 'defense') wbAddPlayer(wbCanvas, p.x, p.y, 'defense', '');
+  });
+
+  let wbRouteTrack = [];
+  wbCanvas.on('mouse:move', (opt) => {
+    const p = wbCanvas.getPointer(opt.e);
+    if (wbCanvas.isDrawingMode) {
+      wbRouteTrack.push({ x: p.x, y: p.y });
+      if (wbRouteTrack.length > 4) wbRouteTrack.shift();
+    }
+    if (!wbLineState || !wbLineState.previewLine) return;
+    wbLineState.previewLine.set({x2:p.x, y2:p.y}); wbCanvas.renderAll();
+  });
+
+  wbCanvas.on('mouse:up', (opt) => {
+    if (wbCanvas.isDrawingMode) {
+      const p = wbCanvas.getPointer(opt.e);
+      wbRouteTrack.push({ x: p.x, y: p.y });
+      if (wbRouteTrack.length > 4) wbRouteTrack.shift();
+    }
+  });
+
+  wbCanvas.on('path:created', () => {
+    if (wbRouteTrack.length >= 2) {
+      const p1 = wbRouteTrack[wbRouteTrack.length - 2], p2 = wbRouteTrack[wbRouteTrack.length - 1];
+      makeArrow(wbCanvas, p1.x, p1.y, p2.x, p2.y, '#ff9f43');
+      wbCanvas.renderAll();
+    }
+    wbRouteTrack = [];
+  });
+
+  wbCanvas.on('mouse:dblclick', (opt) => {
+    if (!opt.target || !opt.target._playerType) return;
+    const cur = opt.target._playerLabel || '';
+    const next = prompt('Position label (e.g. QB, X, WR, CB):', cur);
+    if (next !== null) wbRebuildLabel(wbCanvas, opt.target, next.trim().toUpperCase().slice(0,4));
+  });
+}
+
+function wbSetMode(mode) {
+  if (wbLineState) { if (wbCanvas) { wbCanvas.remove(wbLineState.previewLine); wbCanvas.renderAll(); } wbLineState = null; }
+  wbMode = mode;
+  ['select','offense','defense','route','line'].forEach(m => { const b = document.getElementById(`wb-btn-${m}`); if (b) b.classList.toggle('active', m === mode); });
+  if (!wbCanvas) return;
+  if (mode === 'route') {
+    wbCanvas.isDrawingMode = true;
+    wbCanvas.freeDrawingBrush = new fabric.PencilBrush(wbCanvas);
+    wbCanvas.freeDrawingBrush.color = '#ff9f43'; wbCanvas.freeDrawingBrush.width = 3; wbCanvas.freeDrawingBrush.decimate = 3;
+    wbCanvas.defaultCursor = 'crosshair';
+  } else {
+    wbCanvas.isDrawingMode = false;
+    wbCanvas.defaultCursor = mode === 'line' ? 'crosshair' : 'default';
+    wbCanvas.hoverCursor   = mode === 'line' ? 'crosshair' : 'move';
+  }
+}
+
+function wbClear() {
+  if (!wbCanvas) return;
+  wbLineState = null;
+  wbCanvas.getObjects().filter(o => o.selectable !== false || o._lineTool).forEach(o => wbCanvas.remove(o));
+  wbPreloadOLine();
+  wbCanvas.renderAll();
+}
+
+function wbSave() {
+  if (!wbCanvas) return;
+  const title = (document.getElementById('wb-title-input').value.trim()) || 'Untitled';
+  const btn = document.getElementById('wb-save-btn');
+  btnState(btn, 'loading', 'Saving…');
+  if (wbLineState) { wbCanvas.remove(wbLineState.previewLine); wbCanvas.renderAll(); wbLineState = null; }
+  const thumbnail = wbCanvas.toDataURL({ format:'jpeg', quality:0.6, multiplier:0.4 });
+  const canvasData = wbCanvas.toJSON(['_playerType','_playerLabel','_playerShape','_lineTool','_drawLine','_drawArrow']);
+  canvasData.width = wbCanvas.width;
+  canvasData.height = wbCanvas.height;
+  const canvasJSON = JSON.stringify(canvasData);
+  const drawings = wbLoad();
+  const now = new Date().toISOString();
+  if (wbEditingId) {
+    const idx = drawings.findIndex(d => d.id === wbEditingId);
+    if (idx > -1) drawings[idx] = { ...drawings[idx], title, canvasJSON, thumbnail, updatedAt:now };
+  } else {
+    drawings.unshift({ id:Date.now(), title, canvasJSON, thumbnail, createdAt:now });
+  }
+  wbPersist(drawings);
+  btnState(btn, 'success', 'Saved!');
+  setTimeout(() => { wbCancelDrawing(); wbRenderGrid(); }, 900);
+}
+
+function wbCancelDrawing() {
+  wbLineState = null;
+  if (wbCanvas) { wbCanvas.dispose(); wbCanvas = null; }
+  const m = document.getElementById('wb-draw-modal');
+  if (m) m.style.display = 'none';
+  wbEditingId = null;
+}
+
+function wbApplyDefense(coverage) {
+  if (!wbCanvas) return;
+  wbCanvas.getObjects().filter(o => o._playerType === 'defense').forEach(o => wbCanvas.remove(o));
+  if (coverage === 'none') { wbCanvas.renderAll(); return; }
+
+  const W = wbCanvas.width, H = wbCanvas.height;
+  const LOS = H * WB_FIELD_LOS;
+  const yd = H / 35; // pixels per 1 yard
+  const d = (xf, yds, lbl) => wbAddPlayer(wbCanvas, W * xf, LOS - yds * yd, 'defense', lbl, 'circle');
+
+  const is34 = coverage.startsWith('34');
+  const cov = coverage.split('-')[1]; // 'cover0', 'cover1', etc.
+
+  // D-Line — aligned with O-line reference positions
+  if (is34) {
+    // 3-4: NT over center, DEs just outside tackles
+    d(0.32, 1, 'DE'); d(0.50, 0.8, 'NT'); d(0.68, 1, 'DE');
+  } else {
+    // 4-3: DTs between C and G, DEs just outside tackles
+    d(0.32, 1, 'DE'); d(0.43, 0.8, 'DT'); d(0.57, 0.8, 'DT'); d(0.68, 1, 'DE');
+  }
+
+  // Linebackers
+  if (is34) {
+    // 4 LBs — OLBs wide over DEs, ILBs inside
+    d(0.24, 5, 'OLB'); d(0.41, 4.5, 'ILB'); d(0.59, 4.5, 'ILB'); d(0.76, 5, 'OLB');
+  } else {
+    // 3 LBs — evenly spaced behind D-line
+    d(0.31, 5, 'WLB'); d(0.50, 4.5, 'MLB'); d(0.69, 5, 'SLB');
+  }
+
+  // Secondary — depth/position varies by coverage scheme
+  switch (cov) {
+    case 'cover0':
+      // Press man, no deep safety — all near LOS
+      d(0.08, 1.5, 'CB'); d(0.92, 1.5, 'CB');
+      d(0.33, 6.5, 'SS'); d(0.67, 6.5, 'FS');
+      break;
+    case 'cover1':
+      // Man, 1 high FS centered
+      d(0.07, 6, 'CB'); d(0.93, 6, 'CB');
+      d(0.37, 8, 'SS');
+      d(0.50, 15, 'FS');
+      break;
+    case 'cover2':
+      // Zone, 2 safeties split evenly deep
+      d(0.10, 5, 'CB'); d(0.90, 5, 'CB');
+      d(0.28, 13, 'FS'); d(0.72, 13, 'SS');
+      break;
+    case 'cover3':
+      // Zone, CBs drop to deep thirds, 1 FS center
+      d(0.07, 11, 'CB'); d(0.93, 11, 'CB');
+      d(0.50, 15, 'FS');
+      break;
+    case 'cover4':
+      // Quarters — 4 deep defenders spread wide
+      d(0.07, 13, 'CB'); d(0.93, 13, 'CB');
+      d(0.30, 13, 'SS'); d(0.70, 13, 'FS');
+      break;
+  }
+
+  wbCanvas.renderAll();
+}
+
+function wbRenderGrid() {
+  const all = wbLoad();
+  const q = (document.getElementById('wb-search')?.value || '').toLowerCase().trim();
+  const drawings = q ? all.filter(d => d.title.toLowerCase().includes(q)) : all;
+  const count = document.getElementById('wb-count');
+  if (count) count.textContent = all.length ? `${drawings.length} of ${all.length} drawing${all.length !== 1 ? 's' : ''}` : '';
+  const grid = document.getElementById('wb-grid');
+  if (!all.length) {
+    grid.innerHTML = `<div style="min-height:calc(100vh - 340px);display:flex;align-items:center;justify-content:center;"><div class="empty-state"><i class="fa-solid fa-diagram-project"></i><p>No drawings yet — click <strong>New Drawing</strong> to start sketching.</p><button class="btn btn-primary" onclick="wbNewDrawing()" style="margin-top:16px;"><i class="fa-solid fa-plus"></i> New Drawing</button></div></div>`;
+    return;
+  }
+  if (!drawings.length) {
+    grid.innerHTML = `<div style="min-height:calc(100vh - 340px);display:flex;align-items:center;justify-content:center;"><div class="empty-state"><i class="fa-solid fa-magnifying-glass"></i><p>No drawings match "<strong>${q}</strong>"</p></div></div>`;
+    return;
+  }
+  grid.innerHTML = `<div class="pb-card-grid">${drawings.map(d => `
+    <div class="pb-card" onclick="wbOpenCard('${d.id}')">
+      <div class="pb-card-thumb" style="background:#174d0f;">
+        ${d.thumbnail
+          ? `<img src="${d.thumbnail}" style="width:100%;height:100%;object-fit:cover;">`
+          : `<i class="fa-solid fa-football" style="font-size:36px;color:rgba(255,255,255,0.25);"></i>`}
+      </div>
+      <div class="pb-card-body">
+        <div class="pb-card-title">${d.title}</div>
+        <div class="pb-card-meta"><span><i class="fa-regular fa-calendar"></i> ${formatDate(d.updatedAt || d.createdAt)}</span></div>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+let wbViewId = null;
+let wbViewCanvas = null;
+
+function wbOpenCard(id) {
+  const d = wbLoad().find(dr => dr.id === id);
+  if (!d) return;
+  wbViewId = id;
+  let modal = document.getElementById('wb-view-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'wb-view-modal';
+    modal.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:600;display:flex;flex-direction:column;background:#0d1117;';
+    modal.innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;background:#161b22;border-bottom:1px solid rgba(255,255,255,0.1);flex-shrink:0;">
+        <div style="flex:1;min-width:0;">
+          <div id="wb-view-title" style="font-size:16px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+          <div id="wb-view-date" style="font-size:12px;color:rgba(255,255,255,0.45);margin-top:2px;"></div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="wbEditFromView()"><i class="fa-solid fa-pen"></i> Edit</button>
+        <button class="btn btn-sm" style="background:rgba(220,38,38,0.15);color:#f87171;border:1px solid rgba(220,38,38,0.3);" onclick="wbDeleteFromView()"><i class="fa-solid fa-trash"></i></button>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.7);border:1px solid rgba(255,255,255,0.15);" onclick="wbCloseView()"><i class="fa-solid fa-xmark"></i> Close</button>
+      </div>
+      <div id="wb-view-wrap" style="flex:1;min-height:0;background:#174d0f;overflow:hidden;display:flex;align-items:center;justify-content:center;"></div>`;
+    document.body.appendChild(modal);
+  }
+  document.getElementById('wb-view-title').textContent = d.title;
+  document.getElementById('wb-view-date').textContent = formatDate(d.updatedAt || d.createdAt);
+  modal.style.display = 'flex';
+  const wrap = document.getElementById('wb-view-wrap');
+  if (wbViewCanvas) { wbViewCanvas.dispose(); wbViewCanvas = null; }
+  wrap.innerHTML = '<div style="color:rgba(255,255,255,0.4);font-size:14px;">Loading...</div>';
+  requestAnimationFrame(() => {
+    const jsonData = JSON.parse(d.canvasJSON);
+    let origW = jsonData.width, origH = jsonData.height;
+    if (!origW || !origH) {
+      let maxX = 400, maxY = 560;
+      (jsonData.objects || []).forEach(o => {
+        const hw = (o.width || 20) / 2, hh = (o.height || 20) / 2;
+        maxX = Math.max(maxX, (o.left || 0) + hw + 20);
+        maxY = Math.max(maxY, (o.top || 0) + hh + 20);
+      });
+      origW = maxX; origH = maxY;
+    }
+    const headerH = 60;
+    const availW = window.innerWidth - 16;
+    const availH = window.innerHeight - headerH - 16;
+    const scale = Math.min(availW / origW, availH / origH);
+    const displayW = Math.round(origW * scale);
+    const displayH = Math.round(origH * scale);
+    wrap.innerHTML = '<canvas id="wb-view-canvas" style="display:block;"></canvas>';
+    wrap.style.position = 'relative';
+    wbViewCanvas = new fabric.Canvas('wb-view-canvas', { width: displayW, height: displayH, backgroundColor: '#174d0f', selection: false });
+    wbViewCanvas.loadFromJSON(d.canvasJSON, () => {
+      wbViewCanvas.setViewportTransform([scale, 0, 0, scale, 0, 0]);
+      wbViewCanvas.getObjects().forEach(o => { o.selectable = false; o.evented = false; });
+      wbViewCanvas.renderAll();
+    });
+  });
+}
+
+function wbCloseView() {
+  const modal = document.getElementById('wb-view-modal');
+  if (modal) modal.style.display = 'none';
+  if (wbViewCanvas) { wbViewCanvas.dispose(); wbViewCanvas = null; }
+  wbViewId = null;
+}
+
+function wbEditFromView() {
+  const d = wbLoad().find(dr => dr.id === wbViewId);
+  if (!d) return;
+  wbCloseView();
+  wbEditingId = d.id;
+  const modal = wbGetDrawModal();
+  modal.style.display = 'flex';
+  document.getElementById('wb-title-input').value = d.title;
+  requestAnimationFrame(() => { try { wbInitCanvas(d.canvasJSON); } catch(e) { console.error('wbInitCanvas error:', e); } });
+}
+
+function wbDeleteFromView() {
+  if (!confirm('Delete this drawing?')) return;
+  wbPersist(wbLoad().filter(d => d.id !== wbViewId));
+  wbCloseView(); wbRenderGrid();
+}
+
+wbRenderGrid();
+
+// ── Flashcard / Study System (Coach) ──────────────────────────────
+let _studySets = [];
+let _allPlaybookEntries = [];
+let _fcWizardStep = 1;
+let _fcWizardSource = null;
+let _fcWizardSelected = [];
+let _fcWizardCards = [];
+const _pdfThumbCache = {}; // entry_id -> first-page data URL (for step-2 preview)
+const _pdfPagesCache = {}; // entry_id -> {plays:[...], _totalPages}
+
+// ── Dual-Crop Tool State ──────────────────────────────────────
+let _cropQueue       = [];   // [{entryId, entryTitle, pageNum, totalPages, isPdf, imageUrl}]
+let _cropQueueIdx    = 0;    // current position in queue
+let _cropRotation    = 0;    // 0 | 90 | 180 | 270
+let _cropPageCanvas  = null; // offscreen canvas at full DPI (source pixels)
+let _cropScale       = 1;    // display canvas / source canvas scale factor
+let _cropFront       = null; // {x,y,w,h} in source pixel coords
+let _cropBack        = null; // {x,y,w,h} in source pixel coords
+let _cropDrawStep    = 'front'; // 'front' | 'back' | 'done'
+let _cropDrawing     = false;   // currently dragging
+let _cropDrawStart   = null;    // {x,y} display-space origin of current drag
+let _cropLiveBox     = null;    // live rect during drag (display coords)
+let _cropPdfDoc      = {};   // entryId -> pdfjsLib document
+
+// Set PDF.js worker once the lib loads
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// Render just page 1 for step-2 thumbnail preview
+async function _renderPdfThumb(entryId) {
+  if (_pdfThumbCache[entryId]) return _pdfThumbCache[entryId];
+  if (!window.pdfjsLib) throw new Error('PDF.js not available');
+  const pdf = await pdfjsLib.getDocument(`/api/playbook/file/${entryId}`).promise;
+  const page = await pdf.getPage(1);
+  const viewport = page.getViewport({ scale: 1.2 });
+  const canvas = document.createElement('canvas');
+  canvas.width = viewport.width; canvas.height = viewport.height;
+  await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+  _pdfThumbCache[entryId] = dataUrl;
+  return dataUrl;
+}
+
+
+async function loadCoachStudy() {
+  const el = document.getElementById('coach-study-sets');
+  el.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  try {
+    _studySets = await Flashcards.getSets();
+    renderCoachStudySets();
+  } catch (err) {
+    el.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function renderCoachStudySets() {
+  const el = document.getElementById('coach-study-sets');
+  if (!_studySets.length) {
+    el.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+        <p>No flashcard sets yet.</p>
+        <button class="btn btn-primary" style="margin-top:16px;" onclick="openFlashcardWizard()"><i class="fa-solid fa-plus"></i> Create First Set</button>
+      </div>`;
+    return;
+  }
+  const byType = {};
+  _studySets.forEach(s => {
+    const t = s.source_type || 'custom';
+    if (!byType[t]) byType[t] = [];
+    byType[t].push(s);
+  });
+  const typeLabel = { install: 'Installs', playbook: 'Playbooks', custom: 'Custom' };
+  const typeIcon  = { install: 'fa-screwdriver-wrench', playbook: 'fa-book', custom: 'fa-star' };
+  el.innerHTML = Object.entries(byType).map(([type, sets]) => `
+    <div style="margin-bottom:28px;">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:12px;">
+        <i class="fa-solid ${typeIcon[type] || 'fa-layer-group'}" style="margin-right:6px;"></i>${typeLabel[type] || type}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;">
+        ${sets.map(s => `
+          <div class="card" style="padding:20px;cursor:pointer;position:relative;" onclick="openCoachFlashcardViewer(${s.id},'${s.title.replace(/'/g,"\\'")}')">
+            <div style="font-size:32px;margin-bottom:12px;">🃏</div>
+            <div style="font-size:15px;font-weight:700;margin-bottom:4px;">${s.title}</div>
+            <div style="font-size:12px;color:var(--text-muted);">${s.card_count} card${s.card_count !== 1 ? 's' : ''} · by ${s.coach_name}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${formatDate(s.created_at)}</div>
+            <button onclick="event.stopPropagation();deleteFlashcardSet(${s.id},this)" style="position:absolute;top:12px;right:12px;background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:13px;padding:4px;" title="Delete set"><i class="fa-solid fa-trash"></i></button>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+async function deleteFlashcardSet(id, btn) {
+  if (!confirm('Delete this flashcard set?')) return;
+  btn.disabled = true;
+  try {
+    await Flashcards.deleteSet(id);
+    _studySets = _studySets.filter(s => s.id !== id);
+    renderCoachStudySets();
+  } catch (err) {
+    alert(err.message);
+    btn.disabled = false;
+  }
+}
+
+// ── Wizard ────────────────────────────────────────────────────────
+async function openFlashcardWizard() {
+  _fcWizardStep = 1;
+  _fcWizardSource = null;
+  _fcWizardSelected = [];
+  _fcWizardCards = [];
+  _allPlaybookEntries = [];
+
+  let overlay = document.getElementById('fc-wizard-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'fc-wizard-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;';
+    overlay.innerHTML = `
+      <div id="fc-wizard-box" style="background:#fff;border-radius:18px;width:100%;max-width:640px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,0.2);">
+        <div id="fc-wizard-header" style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+          <div>
+            <div style="font-size:17px;font-weight:700;" id="fc-wizard-title">Create Flashcards</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;" id="fc-wizard-step-label">Step 1 of 3 — Choose Source</div>
+          </div>
+          <button onclick="closeFlashcardWizard()" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-muted);">✕</button>
+        </div>
+        <div id="fc-wizard-body" style="flex:1;overflow-y:auto;padding:24px;"></div>
+        <div id="fc-wizard-footer" style="padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;flex-shrink:0;"></div>
+      </div>`;
+    document.body.appendChild(overlay);
+  }
+  overlay.style.display = 'flex';
+  renderWizardStep1();
+}
+
+function closeFlashcardWizard() {
+  const o = document.getElementById('fc-wizard-overlay');
+  if (o) o.style.display = 'none';
+}
+
+function renderWizardStep1() {
+  document.getElementById('fc-wizard-step-label').textContent = 'Step 1 of 3 — Choose Source';
+  document.getElementById('fc-wizard-body').innerHTML = `
+    <p style="font-size:14px;color:var(--text-muted);margin-bottom:20px;">What content do you want to turn into flashcards?</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div class="fc-source-card" onclick="selectFcSource('install',this)" style="border:2px solid var(--border);border-radius:14px;padding:24px;cursor:pointer;text-align:center;transition:.15s;">
+        <div style="font-size:36px;margin-bottom:12px;"><i class="fa-solid fa-screwdriver-wrench" style="color:var(--accent-blue);"></i></div>
+        <div style="font-size:15px;font-weight:700;">Installs</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Weekly game-specific material</div>
+      </div>
+      <div class="fc-source-card" onclick="selectFcSource('playbook',this)" style="border:2px solid var(--border);border-radius:14px;padding:24px;cursor:pointer;text-align:center;transition:.15s;">
+        <div style="font-size:36px;margin-bottom:12px;"><i class="fa-solid fa-book" style="color:var(--accent-green);"></i></div>
+        <div style="font-size:15px;font-weight:700;">Playbooks</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Diagrams, plays, and game plans</div>
+      </div>
+    </div>
+    <div style="margin-top:20px;">
+      <label style="display:block;font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">Set Title</label>
+      <input id="fc-set-title" type="text" class="form-input" placeholder="e.g. Week 5 Red Zone Plays" style="width:100%;">
+    </div>`;
+  document.getElementById('fc-wizard-footer').innerHTML = `
+    <button class="btn btn-secondary" onclick="closeFlashcardWizard()">Cancel</button>
+    <button class="btn btn-primary" onclick="wizardStep1Next()">Next →</button>`;
+}
+
+function selectFcSource(type, el) {
+  _fcWizardSource = type;
+  document.querySelectorAll('.fc-source-card').forEach(c => {
+    c.style.borderColor = 'var(--border)';
+    c.style.background = '#fff';
+  });
+  el.style.borderColor = 'var(--accent-green)';
+  el.style.background = 'var(--green-light,#f0fdf4)';
+}
+
+async function wizardStep1Next() {
+  const title = document.getElementById('fc-set-title')?.value.trim();
+  if (!_fcWizardSource) { alert('Please choose a source.'); return; }
+  if (!title) { alert('Please enter a set title.'); return; }
+  _fcWizardTitle = title;
+
+  document.getElementById('fc-wizard-body').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  try {
+    const entries = await Playbook.getAll();
+    _allPlaybookEntries = _fcWizardSource === 'install'
+      ? entries.filter(e => (e.play_category || 'General') === 'General')
+      : entries.filter(e => (e.play_category || 'General') !== 'General');
+    renderWizardStep2();
+  } catch (err) {
+    document.getElementById('fc-wizard-body').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function renderWizardStep2() {
+  document.getElementById('fc-wizard-step-label').textContent = 'Step 2 of 3 — Select Entries';
+  const entries = _allPlaybookEntries;
+  if (!entries.length) {
+    document.getElementById('fc-wizard-body').innerHTML = `<div class="empty-state"><p>No ${_fcWizardSource} entries found. Upload some content first.</p></div>`;
+    document.getElementById('fc-wizard-footer').innerHTML = `<button class="btn btn-secondary" onclick="closeFlashcardWizard()">Close</button>`;
+    return;
+  }
+  const hasPdfEntries = entries.some(e => e.file_category === 'pdf');
+  document.getElementById('fc-wizard-body').innerHTML = `
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Select the entries to include. Each play region becomes its own flashcard.</p>
+    <div style="display:flex;flex-direction:column;gap:10px;" id="fc-entry-list">
+      ${entries.map(e => {
+        const hasImg = e.file_category === 'image' && e.file_url;
+        const isPdf = e.file_category === 'pdf';
+        const cached = isPdf && _pdfThumbCache[e.id];
+        return `
+          <label style="display:flex;align-items:center;gap:14px;border:1px solid var(--border);border-radius:12px;padding:12px 14px;cursor:pointer;background:#fff;" class="fc-entry-row">
+            <input type="checkbox" value="${e.id}" style="width:16px;height:16px;accent-color:var(--accent-green);flex-shrink:0;" onchange="fcToggleEntry(this)">
+            <div style="width:56px;height:40px;flex-shrink:0;position:relative;border-radius:6px;overflow:hidden;background:var(--surface-2,#f3f4f6);">
+              ${hasImg
+                ? `<img src="${e.file_url}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none'">`
+                : isPdf
+                  ? `<img id="fc-pdf-thumb-${e.id}" src="${cached || ''}" style="width:100%;height:100%;object-fit:contain;display:${cached ? 'block' : 'none'};">
+                     <div id="fc-pdf-icon-${e.id}" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;${cached ? 'display:none' : ''}">📄</div>`
+                  : `<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:20px;">${e.file_category === 'video' ? '🎬' : '📢'}</div>`}
+            </div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${e.title}</div>
+              <div style="font-size:11px;color:var(--text-muted);">${e.week_label || formatDate(e.created_at)}${isPdf ? ' · PDF — plays extracted per page' : hasImg ? ' · Image' : ''}</div>
+            </div>
+          </label>`;
+      }).join('')}
+    </div>
+    ${hasPdfEntries ? `
+    <div style="margin-top:14px;padding:12px 16px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;font-size:13px;color:#1d4ed8;">
+      <i class="fa-solid fa-crop" style="margin-right:6px;"></i>
+      <strong>Manual crop tool.</strong> You'll draw crop boxes to select exactly which part of each page becomes the front and back of each flashcard.
+    </div>` : ''}
+  `;
+  document.getElementById('fc-wizard-footer').innerHTML = `
+    <button class="btn btn-secondary" onclick="renderWizardStep1()">← Back</button>
+    <button class="btn btn-primary" onclick="wizardStep2Next()">Next →</button>`;
+
+  // Async: load PDF thumbnails in the background for all PDF entries
+  const pdfEntries = entries.filter(e => e.file_category === 'pdf');
+  for (const e of pdfEntries) {
+    if (_pdfThumbCache[e.id]) continue; // already cached from a previous visit
+    _renderPdfThumb(e.id).then(dataUrl => {
+      const img = document.getElementById(`fc-pdf-thumb-${e.id}`);
+      const icon = document.getElementById(`fc-pdf-icon-${e.id}`);
+      if (img) { img.src = dataUrl; img.style.display = 'block'; }
+      if (icon) icon.style.display = 'none';
+    }).catch(() => {});
+  }
+}
+
+function fcToggleEntry(checkbox) {
+  const id = parseInt(checkbox.value);
+  if (checkbox.checked) { if (!_fcWizardSelected.includes(id)) _fcWizardSelected.push(id); }
+  else { _fcWizardSelected = _fcWizardSelected.filter(x => x !== id); }
+  checkbox.closest('label').style.borderColor = checkbox.checked ? 'var(--accent-green)' : 'var(--border)';
+  checkbox.closest('label').style.background = checkbox.checked ? 'var(--green-light,#f0fdf4)' : '#fff';
+}
+
+async function wizardStep2Next() {
+  if (!_fcWizardSelected.length) { alert('Select at least one entry.'); return; }
+
+  const selectedEntries = _fcWizardSelected.map(id => _allPlaybookEntries.find(x => x.id === id));
+
+  // Non-croppable entries (video, doc, etc.) become placeholder cards immediately
+  _fcWizardCards = [];
+  const nonCroppable = selectedEntries.filter(e => e.file_category !== 'pdf' && e.file_category !== 'image');
+  nonCroppable.forEach(e => {
+    _fcWizardCards.push({
+      entry_id: e.id,
+      front_image_url: null,
+      front_label: e.title,
+      back_text: e.title,
+      is_pdf: false,
+      page_num: null,
+    });
+  });
+
+  const croppable = selectedEntries.filter(e => e.file_category === 'pdf' || e.file_category === 'image');
+
+  if (!croppable.length) {
+    // Only non-croppable entries — go straight to review
+    renderWizardStep3();
+    return;
+  }
+
+  // Launch crop tool for PDF/image entries
+  // The wizard modal stays open underneath; crop overlay sits on top at z-index 3000
+  await startCropTool(croppable);
+}
+
+function renderWizardStep3() {
+  const n = _fcWizardCards.length;
+  document.getElementById('fc-wizard-step-label').textContent = `Step 3 of 3 — Review & Edit Cards (${n} card${n !== 1 ? 's' : ''})`;
+  document.getElementById('fc-wizard-body').innerHTML = `
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Edit card names if needed. The back of each card shows the play name.</p>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      ${_fcWizardCards.map((c, i) => {
+        let locTag = '';
+        if (c.is_pdf && c.page_num != null) {
+          const cellLabel = c.total_cells > 1 ? ` · play ${c.cell_index + 1}/${c.total_cells}` : '';
+          locTag = `<span style="font-size:10px;background:var(--surface-2,#f3f4f6);border-radius:4px;padding:1px 6px;margin-left:4px;">p.${c.page_num}${cellLabel}</span>`;
+        }
+        return `
+  <div style="display:flex;align-items:center;gap:12px;border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:#fff;">
+    <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
+      <div style="font-size:9px;font-weight:700;text-transform:uppercase;color:#16a34a;letter-spacing:.04em;">FRONT</div>
+      ${c.front_image_url
+        ? `<img src="${c.front_image_url}" style="width:100px;height:72px;object-fit:contain;border-radius:6px;background:#f3f4f6;border:1px solid #e5e7eb;" onerror="this.style.display='none'">`
+        : `<div style="width:100px;height:72px;background:#f3f4f6;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:22px;">🃏</div>`}
+    </div>
+    ${c.back_image_url ? `
+    <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
+      <div style="font-size:9px;font-weight:700;text-transform:uppercase;color:#2563eb;letter-spacing:.04em;">BACK</div>
+      <img src="${c.back_image_url}" style="width:80px;height:72px;object-fit:contain;border-radius:6px;background:#f3f4f6;border:1px solid #e5e7eb;" onerror="this.style.display='none'">
+    </div>` : ''}
+    <div style="flex:1;min-width:0;">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:4px;">Card ${i + 1}${locTag}</div>
+      <input type="text" value="${c.back_text.replace(/"/g,'&quot;')}" placeholder="Enter play name…"
+        onchange="_fcWizardCards[${i}].back_text=this.value;this.style.borderColor='var(--border)';this.style.background='#fff';"
+        style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;background:#fff;">
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">Overrides the back-of-card text</div>
+    </div>
+    <button onclick="_fcWizardCards.splice(${i},1);renderWizardStep3();" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:13px;padding:4px;" title="Remove card"><i class="fa-solid fa-trash"></i></button>
+  </div>`;
+      }).join('')}
+    </div>`;
+  document.getElementById('fc-wizard-footer').innerHTML = `
+    <button class="btn btn-secondary" onclick="renderWizardStep2()">← Back</button>
+    <button class="btn btn-secondary" onclick="_fcWizardCards=[];wizardStep2Next()">↺ Redo Crop</button>
+    <button class="btn btn-primary" id="fc-save-btn" onclick="saveFlashcardSet()"><i class="fa-solid fa-floppy-disk"></i> Save Set</button>`;
+}
+
+async function saveFlashcardSet() {
+  const btn = document.getElementById('fc-save-btn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+  try {
+    const set = await Flashcards.createSet({
+      title: _fcWizardTitle,
+      source_type: _fcWizardSource,
+      cards: _fcWizardCards.map(c => ({ front_image_url: c.front_image_url, front_label: c.front_label, back_text: c.back_text, back_image_url: c.back_image_url || null })),
+    });
+    _studySets.unshift(set);
+    closeFlashcardWizard();
+    panelLoaded['study'] = false;
+    renderCoachStudySets();
+  } catch (err) {
+    alert(err.message);
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Set';
+  }
+}
+
+// ── Flashcard Viewer (coach preview) ─────────────────────────────
+async function openCoachFlashcardViewer(setId, title) {
+  try {
+    const cards = await Flashcards.getCards(setId);
+    openFlashcardViewerModal(cards, title);
+  } catch (err) { alert(err.message); }
+}
+
+// ── Dual-Crop Tool ────────────────────────────────────────────
+
+function _openCropOverlay() {
+  let ov = document.getElementById('fc-crop-overlay');
+  if (ov) ov.remove();
+  ov = document.createElement('div');
+  ov.id = 'fc-crop-overlay';
+  ov.style.cssText = [
+    'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:3000',
+    'display:flex;flex-direction:column;font-family:var(--font-body,system-ui)',
+  ].join(';');
+  ov.innerHTML = `
+    <div id="fcc-header" style="
+      display:flex;align-items:center;gap:16px;padding:12px 20px;
+      background:rgba(0,0,0,0.6);color:#fff;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,0.1);
+    ">
+      <button onclick="closeCropOverlay()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;line-height:1;">✕</button>
+      <div style="flex:1;min-width:0;">
+        <div id="fcc-title" style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+        <div id="fcc-page-label" style="font-size:11px;color:rgba(255,255,255,0.6);margin-top:1px;"></div>
+      </div>
+      <div id="fcc-progress-label" style="font-size:12px;color:rgba(255,255,255,0.5);white-space:nowrap;"></div>
+    </div>
+
+    <div style="flex:1;display:flex;overflow:hidden;">
+
+      <!-- Canvas area (left) -->
+      <div id="fcc-canvas-wrap" style="
+        flex:1;position:relative;overflow:hidden;
+        display:flex;align-items:center;justify-content:center;
+        background:#1a1a1a;cursor:crosshair;
+      ">
+        <canvas id="fcc-display-canvas" style="display:block;max-width:100%;max-height:100%;image-rendering:pixelated;"></canvas>
+        <canvas id="fcc-overlay-canvas" style="
+          position:absolute;top:50%;left:50%;
+          pointer-events:all;cursor:default;
+        "></canvas>
+      </div>
+
+      <!-- Controls panel (right ~280px) -->
+      <div id="fcc-panel" style="
+        width:280px;flex-shrink:0;background:#1e1e1e;color:#fff;
+        display:flex;flex-direction:column;border-left:1px solid rgba(255,255,255,0.1);
+        overflow-y:auto;
+      ">
+
+        <!-- Step indicator -->
+        <div style="padding:16px;border-bottom:1px solid rgba(255,255,255,0.08);">
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,0.4);margin-bottom:10px;">How To Crop</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:12px;line-height:1.5;">Click and drag on the page to draw each crop area.</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div id="fcc-step-front" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:2px solid #16a34a;background:rgba(22,163,74,0.15);">
+              <div style="width:10px;height:10px;border-radius:50%;background:#16a34a;flex-shrink:0;"></div>
+              <span style="font-size:13px;font-weight:600;color:#4ade80;">Draw FRONT area</span>
+            </div>
+            <div id="fcc-step-back" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:2px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);opacity:0.45;">
+              <div style="width:10px;height:10px;border-radius:50%;background:#2563eb;flex-shrink:0;"></div>
+              <span style="font-size:13px;font-weight:600;color:#60a5fa;">Draw BACK area</span>
+            </div>
+            <div id="fcc-step-done" style="display:none;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:2px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);">
+              <div style="width:10px;height:10px;border-radius:50%;background:#22c55e;flex-shrink:0;"></div>
+              <span style="font-size:13px;font-weight:600;color:#86efac;">Ready — Add Card</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rotation -->
+        <div style="padding:16px;border-bottom:1px solid rgba(255,255,255,0.08);">
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,0.4);margin-bottom:10px;">Rotation</div>
+          <div style="display:flex;gap:8px;">
+            <button onclick="rotateCrop(-90)" style="flex:1;padding:10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#fff;font-size:18px;cursor:pointer;" title="Rotate Left">↺</button>
+            <button onclick="rotateCrop(90)"  style="flex:1;padding:10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#fff;font-size:18px;cursor:pointer;" title="Rotate Right">↻</button>
+          </div>
+        </div>
+
+        <!-- Preview -->
+        <div style="padding:16px;border-bottom:1px solid rgba(255,255,255,0.08);">
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,0.4);margin-bottom:10px;">Preview</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div>
+              <div style="font-size:10px;color:#4ade80;margin-bottom:4px;font-weight:600;">FRONT</div>
+              <canvas id="fcc-prev-front" style="width:100%;aspect-ratio:4/3;border-radius:6px;background:#111;border:1px solid rgba(22,163,74,0.4);display:block;"></canvas>
+            </div>
+            <div>
+              <div style="font-size:10px;color:#60a5fa;margin-bottom:4px;font-weight:600;">BACK</div>
+              <canvas id="fcc-prev-back" style="width:100%;aspect-ratio:4/3;border-radius:6px;background:#111;border:1px solid rgba(37,99,235,0.4);display:block;"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spacer -->
+        <div style="flex:1;"></div>
+
+        <!-- Actions -->
+        <div style="padding:16px;display:flex;flex-direction:column;gap:8px;">
+          <button id="fcc-add-btn" onclick="cropAddCard()" disabled style="
+            padding:12px;background:#16a34a;border:none;border-radius:10px;
+            color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;
+            opacity:0.45;
+          ">Add Card</button>
+          <div style="display:flex;gap:6px;">
+            <button onclick="cropPrevPage()" id="fcc-prev-btn" style="
+              flex:1;padding:9px 6px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);
+              border-radius:10px;color:rgba(255,255,255,0.6);font-size:13px;cursor:pointer;font-family:inherit;
+            ">← Prev</button>
+            <button onclick="cropNextPage()" id="fcc-next-btn" style="
+              flex:1;padding:9px 6px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);
+              border-radius:10px;color:rgba(255,255,255,0.6);font-size:13px;cursor:pointer;font-family:inherit;
+            ">Next →</button>
+          </div>
+          <div id="fcc-card-count" style="text-align:center;font-size:11px;color:rgba(255,255,255,0.35);margin-top:4px;"></div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(ov);
+}
+
+// item = {entryId, pageNum, isPdf, imageUrl}
+async function _cropLoadAndRenderPage(item) {
+  const displayCanvas = document.getElementById('fcc-display-canvas');
+  if (!displayCanvas) return;
+
+  displayCanvas.getContext('2d').clearRect(0, 0, displayCanvas.width, displayCanvas.height);
+
+  if (item.isPdf) {
+    if (!_cropPdfDoc[item.entryId]) {
+      _cropPdfDoc[item.entryId] = await pdfjsLib.getDocument(`/api/playbook/file/${item.entryId}`).promise;
+    }
+    const pdf  = _cropPdfDoc[item.entryId];
+    const page = await pdf.getPage(item.pageNum);
+    const viewport = page.getViewport({ scale: 2.0, rotation: _cropRotation });
+    const offscreen = document.createElement('canvas');
+    offscreen.width  = viewport.width;
+    offscreen.height = viewport.height;
+    await page.render({ canvasContext: offscreen.getContext('2d'), viewport }).promise;
+    _cropPageCanvas = offscreen;
+  } else {
+    await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const off = document.createElement('canvas');
+        off.width  = img.naturalWidth;
+        off.height = img.naturalHeight;
+        off.getContext('2d').drawImage(img, 0, 0);
+        _cropPageCanvas = off;
+        resolve();
+      };
+      img.onerror = reject;
+      img.src = item.imageUrl;
+    });
+  }
+
+  _cropFitToDisplay();
+  _cropRedraw();
+  _cropUpdatePreview();
+}
+
+function _cropFitToDisplay() {
+  const wrap  = document.getElementById('fcc-canvas-wrap');
+  const dc    = document.getElementById('fcc-display-canvas');
+  const oc    = document.getElementById('fcc-overlay-canvas');
+  if (!_cropPageCanvas || !wrap) return;
+
+  const maxW = wrap.clientWidth  - 32;
+  const maxH = wrap.clientHeight - 32;
+  const srcW = _cropPageCanvas.width;
+  const srcH = _cropPageCanvas.height;
+  _cropScale = Math.min(maxW / srcW, maxH / srcH, 1);
+
+  const dw = Math.round(srcW * _cropScale);
+  const dh = Math.round(srcH * _cropScale);
+
+  dc.width  = dw; dc.height = dh;
+  dc.style.width  = dw + 'px'; dc.style.height = dh + 'px';
+  oc.width  = dw; oc.height = dh;
+  oc.style.width  = dw + 'px'; oc.style.height = dh + 'px';
+  // Center the overlay over the display canvas.
+  // The overlay has top:50%;left:50% in its CSS, so we offset by half its own size.
+  // Do NOT also add transform:translate(-50%,-50%) on the element — that would double-offset.
+  oc.style.marginLeft = (-dw / 2) + 'px';
+  oc.style.marginTop  = (-dh / 2) + 'px';
+
+  dc.getContext('2d').drawImage(_cropPageCanvas, 0, 0, srcW, srcH, 0, 0, dw, dh);
+}
+
+async function rotateCrop(deg) {
+  _cropRotation = ((_cropRotation + deg) % 360 + 360) % 360;
+  _cropFront = null;
+  _cropBack  = null;
+  _cropDrawStep = 'front';
+  _cropDrawing  = false;
+  _cropLiveBox  = null;
+  _cropUpdateStepIndicator();
+  const item = _cropQueue[_cropQueueIdx];
+  await _cropLoadAndRenderPage(item);
+}
+
+function _cropRedraw() {
+  const oc = document.getElementById('fcc-overlay-canvas');
+  if (!oc || !_cropPageCanvas) return;
+  const ctx = oc.getContext('2d');
+  ctx.clearRect(0, 0, oc.width, oc.height);
+  _drawCropBox(ctx, _cropFront, 'front');
+  _drawCropBox(ctx, _cropBack,  'back');
+  // Live drag rectangle
+  if (_cropDrawing && _cropLiveBox) {
+    const type = _cropDrawStep === 'back' ? 'back' : 'front';
+    _drawCropBox(ctx, _cropLiveBox, type, true);
+  }
+}
+
+function _drawCropBox(ctx, box, type, isLive) {
+  if (!box) return;
+  const s     = _cropScale;
+  const x     = box.x * s, y = box.y * s, w = box.w * s, h = box.h * s;
+  const color = type === 'front' ? '#16a34a' : '#2563eb';
+  const fill  = type === 'front' ? 'rgba(0,180,80,0.18)' : 'rgba(37,99,235,0.18)';
+
+  ctx.save();
+  ctx.fillStyle = fill;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.setLineDash(isLive ? [6, 3] : []);
+  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  ctx.setLineDash([]);
+  ctx.fillStyle = color;
+  ctx.font = `bold ${Math.max(11, Math.round(13 * s))}px system-ui`;
+  ctx.fillText(type === 'front' ? 'Front of Card' : 'Back of Card', x + 8, y + 18);
+  ctx.restore();
+}
+
+function _cropAttachEvents() {
+  const oc = document.getElementById('fcc-overlay-canvas');
+  if (!oc) return;
+  oc.style.cursor = 'crosshair';
+  oc.onmousedown  = _cropMouseDown;
+  oc.onmousemove  = _cropMouseMove;
+  oc.onmouseup    = _cropMouseUp;
+  oc.onmouseleave = _cropMouseUp;
+  oc.ontouchstart  = e => { e.preventDefault(); _cropMouseDown(_touchToMouse(e)); };
+  oc.ontouchmove   = e => { e.preventDefault(); _cropMouseMove(_touchToMouse(e)); };
+  oc.ontouchend    = e => { e.preventDefault(); _cropMouseUp(); };
+}
+
+function _touchToMouse(e) {
+  const t = e.touches[0] || e.changedTouches[0];
+  return { clientX: t.clientX, clientY: t.clientY };
+}
+
+function _cropMouseDown(e) {
+  if (_cropDrawStep === 'done') return; // both crops already set
+  const oc   = document.getElementById('fcc-overlay-canvas');
+  if (!oc) return;
+  const rect = oc.getBoundingClientRect();
+  _cropDrawing   = true;
+  _cropDrawStart = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  _cropLiveBox   = { x: 0, y: 0, w: 0, h: 0 };
+}
+
+function _cropMouseMove(e) {
+  if (!_cropDrawing || !_cropDrawStart) return;
+  const oc   = document.getElementById('fcc-overlay-canvas');
+  if (!oc) return;
+  const rect = oc.getBoundingClientRect();
+  const mx   = e.clientX - rect.left;
+  const my   = e.clientY - rect.top;
+  const s    = _cropScale;
+
+  // Compute rectangle in display coords (allow drawing in any direction)
+  const rx = Math.min(_cropDrawStart.x, mx);
+  const ry = Math.min(_cropDrawStart.y, my);
+  const rw = Math.abs(mx - _cropDrawStart.x);
+  const rh = Math.abs(my - _cropDrawStart.y);
+
+  // Store live box in source-pixel coords for consistency with _cropFront/_cropBack
+  _cropLiveBox = { x: rx / s, y: ry / s, w: rw / s, h: rh / s };
+  _cropRedraw();
+}
+
+function _cropMouseUp() {
+  if (!_cropDrawing || !_cropLiveBox) { _cropDrawing = false; return; }
+  _cropDrawing = false;
+
+  const MIN = 10; // minimum 10 source pixels in either dimension to count
+  if (_cropLiveBox.w < MIN || _cropLiveBox.h < MIN) {
+    _cropLiveBox = null;
+    _cropRedraw();
+    return;
+  }
+
+  // Clamp to page bounds
+  const sw = _cropPageCanvas ? _cropPageCanvas.width  : 9999;
+  const sh = _cropPageCanvas ? _cropPageCanvas.height : 9999;
+  const b  = {
+    x: Math.max(0, _cropLiveBox.x),
+    y: Math.max(0, _cropLiveBox.y),
+    w: _cropLiveBox.w,
+    h: _cropLiveBox.h,
+  };
+  if (b.x + b.w > sw) b.w = sw - b.x;
+  if (b.y + b.h > sh) b.h = sh - b.y;
+
+  if (_cropDrawStep === 'front') {
+    _cropFront    = b;
+    _cropDrawStep = 'back';
+  } else if (_cropDrawStep === 'back') {
+    _cropBack     = b;
+    _cropDrawStep = 'done';
+  }
+
+  _cropLiveBox = null;
+  _cropUpdateStepIndicator();
+  _cropRedraw();
+  _cropUpdatePreview();
+
+  // Enable Add Card button once both crops are set
+  const addBtn = document.getElementById('fcc-add-btn');
+  if (addBtn) {
+    const done = _cropDrawStep === 'done';
+    addBtn.disabled = !done;
+    addBtn.style.opacity = done ? '1' : '0.45';
+    addBtn.style.cursor  = done ? 'pointer' : 'not-allowed';
+  }
+}
+
+function _cropUpdateStepIndicator() {
+  const sFront = document.getElementById('fcc-step-front');
+  const sBack  = document.getElementById('fcc-step-back');
+  const sDone  = document.getElementById('fcc-step-done');
+  if (!sFront) return;
+
+  sFront.style.opacity = _cropDrawStep === 'front' ? '1' : '0.35';
+  sFront.style.borderColor = _cropDrawStep === 'front' ? '#16a34a' : 'rgba(255,255,255,0.12)';
+
+  sBack.style.opacity = _cropDrawStep === 'back' ? '1' : (_cropDrawStep === 'done' ? '0.35' : '0.45');
+  sBack.style.borderColor = _cropDrawStep === 'back' ? '#2563eb' : 'rgba(255,255,255,0.12)';
+
+  if (_cropDrawStep === 'done') {
+    sDone.style.display = 'flex';
+    sBack.style.display = 'none';
+  } else {
+    sDone.style.display = 'none';
+    sBack.style.display = 'flex';
+  }
+}
+
+function _cropUpdatePreview() {
+  _cropDrawPreview('fcc-prev-front', _cropFront);
+  _cropDrawPreview('fcc-prev-back',  _cropBack);
+}
+
+function _cropDrawPreview(canvasId, box) {
+  const pc = document.getElementById(canvasId);
+  if (!pc || !_cropPageCanvas || !box) return;
+  const THUMB_W = 200, THUMB_H = 150;
+  pc.width  = THUMB_W;
+  pc.height = THUMB_H;
+  const ctx = pc.getContext('2d');
+  ctx.clearRect(0, 0, THUMB_W, THUMB_H);
+  const srcAspect = box.w / box.h;
+  const dstAspect = THUMB_W / THUMB_H;
+  let dw, dh, dx, dy;
+  if (srcAspect > dstAspect) {
+    dw = THUMB_W; dh = Math.round(THUMB_W / srcAspect);
+    dx = 0; dy = Math.round((THUMB_H - dh) / 2);
+  } else {
+    dh = THUMB_H; dw = Math.round(THUMB_H * srcAspect);
+    dy = 0; dx = Math.round((THUMB_W - dw) / 2);
+  }
+  ctx.drawImage(_cropPageCanvas, box.x, box.y, box.w, box.h, dx, dy, dw, dh);
+}
+
+async function startCropTool(selectedEntries) {
+  _cropQueue    = [];
+  _cropQueueIdx = 0;
+  _cropRotation = 0;
+  _cropPdfDoc   = {};
+  // NOTE: do NOT reset _fcWizardCards here — wizardStep2Next() already initialized it
+
+  document.getElementById('fc-wizard-body').innerHTML = `
+    <div style="text-align:center;padding:40px 24px;">
+      <div class="spinner" style="margin:0 auto 16px;"></div>
+      <div style="font-size:14px;color:var(--text-muted);">Preparing crop tool…</div>
+    </div>`;
+  document.getElementById('fc-wizard-footer').innerHTML = '';
+
+  for (const e of selectedEntries) {
+    if (e.file_category === 'pdf') {
+      try {
+        if (!_cropPdfDoc[e.id]) {
+          _cropPdfDoc[e.id] = await pdfjsLib.getDocument(`/api/playbook/file/${e.id}`).promise;
+        }
+        const numPages = _cropPdfDoc[e.id].numPages;
+        for (let p = 1; p <= numPages; p++) {
+          _cropQueue.push({ entryId: e.id, entryTitle: e.title, pageNum: p, totalPages: numPages, isPdf: true });
+        }
+      } catch (err) {
+        console.warn('Could not probe PDF pages for', e.title, err);
+        _cropQueue.push({ entryId: e.id, entryTitle: e.title, pageNum: 1, totalPages: 1, isPdf: true });
+      }
+    } else if (e.file_category === 'image') {
+      _cropQueue.push({ entryId: e.id, entryTitle: e.title, pageNum: 1, totalPages: 1, isPdf: false,
+                        imageUrl: e.file_url || `/api/playbook/file/${e.id}` });
+    }
+  }
+
+  if (!_cropQueue.length) {
+    alert('No croppable pages found in selected entries (PDF or image files only).');
+    renderWizardStep2();
+    return;
+  }
+
+  _openCropOverlay();
+  await _cropLoadPage(_cropQueueIdx);
+}
+
+async function _cropLoadPage(idx) {
+  if (idx >= _cropQueue.length) {
+    closeCropOverlay();
+    if (_fcWizardCards.length === 0) {
+      alert('No cards were added. Please crop at least one page.');
+      _openCropOverlay();
+      _cropQueueIdx = 0;
+      await _cropLoadPage(0);
+      return;
+    }
+    renderWizardStep3();
+    return;
+  }
+
+  _cropQueueIdx = idx;
+  _cropRotation = 0;
+  const item = _cropQueue[idx];
+
+  const titleEl = document.getElementById('fcc-title');
+  const pageEl  = document.getElementById('fcc-page-label');
+  const progEl  = document.getElementById('fcc-progress-label');
+  const countEl = document.getElementById('fcc-card-count');
+  if (titleEl) titleEl.textContent = item.entryTitle;
+  if (pageEl)  pageEl.textContent  = item.totalPages > 1
+    ? `Page ${item.pageNum} of ${item.totalPages}`
+    : 'Single page';
+  if (progEl)  progEl.textContent  = `Item ${idx + 1} / ${_cropQueue.length}`;
+  if (countEl) countEl.textContent = _fcWizardCards.length
+    ? `${_fcWizardCards.length} card${_fcWizardCards.length !== 1 ? 's' : ''} added so far`
+    : '';
+
+  const prevBtn = document.getElementById('fcc-prev-btn');
+  const nextBtn = document.getElementById('fcc-next-btn');
+  if (prevBtn) prevBtn.disabled = idx === 0;
+  if (nextBtn) nextBtn.textContent = idx === _cropQueue.length - 1 ? 'Finish →' : 'Next →';
+
+  _cropFront       = null;
+  _cropBack        = null;
+  _cropDrawStep    = 'front';
+  _cropDrawing     = false;
+  _cropLiveBox     = null;
+  _cropUpdateStepIndicator();
+
+  const addBtn2 = document.getElementById('fcc-add-btn');
+  if (addBtn2) {
+    addBtn2.disabled      = true;
+    addBtn2.style.opacity = '0.45';
+    addBtn2.style.cursor  = 'not-allowed';
+  }
+
+  try {
+    await _cropLoadAndRenderPage(item);
+    _cropAttachEvents();
+  } catch (err) {
+    const countEl = document.getElementById('fcc-card-count');
+    if (countEl) countEl.textContent = `⚠ Failed to load — click Skip Page to continue`;
+    const addBtn = document.getElementById('fcc-add-btn');
+    if (addBtn) addBtn.disabled = true;
+    console.warn('Crop tool: failed to load page', item, err);
+  }
+}
+
+async function cropAddCard() {
+  if (!_cropPageCanvas || !_cropFront || !_cropBack) return;
+
+  function cropToDataUrl(box) {
+    const cc = document.createElement('canvas');
+    const bx = Math.max(0, Math.round(box.x));
+    const by = Math.max(0, Math.round(box.y));
+    const bw = Math.min(_cropPageCanvas.width  - bx, Math.max(1, Math.round(box.w)));
+    const bh = Math.min(_cropPageCanvas.height - by, Math.max(1, Math.round(box.h)));
+    cc.width = bw; cc.height = bh;
+    cc.getContext('2d').drawImage(_cropPageCanvas, bx, by, bw, bh, 0, 0, bw, bh);
+    return cc.toDataURL('image/jpeg', 0.88);
+  }
+
+  const frontDataUrl = cropToDataUrl(_cropFront);
+  const backDataUrl  = cropToDataUrl(_cropBack);
+  const item = _cropQueue[_cropQueueIdx];
+  const pageTag = item.totalPages > 1 ? ` (p.${item.pageNum})` : '';
+
+  _fcWizardCards.push({
+    entry_id:        item.entryId,
+    front_image_url: frontDataUrl,
+    front_label:     item.entryTitle + pageTag,
+    back_text:       item.entryTitle + pageTag,
+    back_image_url:  backDataUrl,
+    is_pdf:          item.isPdf,
+    page_num:        item.pageNum,
+  });
+
+  // Update card count display
+  const countEl = document.getElementById('fcc-card-count');
+  if (countEl) countEl.textContent = `${_fcWizardCards.length} card${_fcWizardCards.length !== 1 ? 's' : ''} added so far`;
+
+  // Reset crop state so user can draw another card on the same page
+  _cropFront    = null;
+  _cropBack     = null;
+  _cropDrawStep = 'front';
+  _cropDrawing  = false;
+  _cropLiveBox  = null;
+  _cropUpdateStepIndicator();
+  _cropRedraw();
+  _cropUpdatePreview();
+
+  const addBtn = document.getElementById('fcc-add-btn');
+  if (addBtn) {
+    addBtn.disabled      = true;
+    addBtn.style.opacity = '0.45';
+    addBtn.style.cursor  = 'not-allowed';
+  }
+}
+
+async function cropNextPage() {
+  await _cropLoadPage(_cropQueueIdx + 1);
+}
+
+async function cropPrevPage() {
+  if (_cropQueueIdx > 0) await _cropLoadPage(_cropQueueIdx - 1);
+}
+
+// Legacy alias kept for any existing callers
+async function cropSkipPage() { await cropNextPage(); }
+
+function closeCropOverlay() {
+  const ov = document.getElementById('fc-crop-overlay');
+  if (ov) ov.remove();
+}
+
+window.addEventListener('resize', () => {
+  if (document.getElementById('fc-crop-overlay') && _cropPageCanvas) {
+    _cropFitToDisplay();
+    _cropRedraw();
+    _cropUpdatePreview();
+  }
+});
+
+function openFlashcardViewerModal(cards, title) {
+  openFlashcardViewer(cards, title, false);
+}
 </script>
 </body>
 </html>

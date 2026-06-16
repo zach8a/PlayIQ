@@ -34,20 +34,43 @@ router.get('/', authenticateToken, (req, res) => {
   const db = getDb();
   const uid = req.user.id;
   const isPlayer = req.user.role === 'player';
+
+  let coachFilter = '';
+  if (isPlayer) {
+    const player = db.prepare('SELECT coach_id FROM users WHERE id=?').get(uid);
+    const coachId = player?.coach_id;
+    if (!coachId) return res.json([]);
+    coachFilter = `AND p.coach_id = ${coachId}`;
+  }
+
   const audienceClause = isPlayer
     ? `AND (p.audience_type = 'all' OR p.audience_type IS NULL OR p.id IN (SELECT post_id FROM post_audience WHERE player_id = ${uid}))`
     : '';
+
   const posts = db.prepare(`
     SELECT p.*, u.username as coach_name,
       (SELECT COUNT(*) FROM likes WHERE post_id = p.id) as like_count,
       (SELECT COUNT(*) FROM likes WHERE post_id = p.id AND user_id = ?) as user_liked,
       (SELECT GROUP_CONCAT(u2.username, ', ') FROM post_audience pa JOIN users u2 ON pa.player_id = u2.id WHERE pa.post_id = p.id) as audience_names
     FROM posts p JOIN users u ON p.coach_id = u.id
-    WHERE 1=1 ${audienceClause}
+    WHERE 1=1 ${coachFilter} ${audienceClause}
     ORDER BY p.pinned DESC, p.created_at DESC
     LIMIT 50
   `).all(uid);
   res.json(posts);
+});
+
+// GET /api/posts/file/:id — serve attached file
+// MUST be before /:id to avoid Express matching "file" as the id param
+router.get('/file/:id', authenticateToken, (req, res) => {
+  const db = getDb();
+  const post = db.prepare('SELECT * FROM posts WHERE id = ?').get(req.params.id);
+  if (!post || !post.stored_name) return res.status(404).json({ error: 'No file' });
+  const fp = path.join(POST_FILES_DIR, post.stored_name);
+  if (!fs.existsSync(fp)) return res.status(404).json({ error: 'File not found' });
+  res.setHeader('Content-Type', post.file_type || 'application/octet-stream');
+  res.setHeader('Content-Disposition', `inline; filename="${post.file_name}"`);
+  res.sendFile(fp);
 });
 
 // GET /api/posts/:id
@@ -62,18 +85,6 @@ router.get('/:id', authenticateToken, (req, res) => {
   `).get(req.user.id, req.params.id);
   if (!post) return res.status(404).json({ error: 'Post not found' });
   res.json(post);
-});
-
-// GET /api/posts/file/:id — serve attached file
-router.get('/file/:id', authenticateToken, (req, res) => {
-  const db = getDb();
-  const post = db.prepare('SELECT * FROM posts WHERE id = ?').get(req.params.id);
-  if (!post || !post.stored_name) return res.status(404).json({ error: 'No file' });
-  const fp = path.join(POST_FILES_DIR, post.stored_name);
-  if (!fs.existsSync(fp)) return res.status(404).json({ error: 'File not found' });
-  res.setHeader('Content-Type', post.file_type || 'application/octet-stream');
-  res.setHeader('Content-Disposition', `inline; filename="${post.file_name}"`);
-  res.sendFile(fp);
 });
 
 // POST /api/posts — coach only, supports multipart (file optional)
@@ -111,7 +122,7 @@ router.post('/', authenticateToken, (req, res) => {
     const aud = audience_type || 'all';
     const postId = db.prepare(
       'INSERT INTO posts (coach_id, title, content, pinned, audience_type, audience_positions, file_name, stored_name, file_type, file_category, file_size) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    ).runGetId(req.user.id, title.trim(), content.trim(), pinned ? 1 : 0, aud, audiencePositions, file_name, stored_name, file_type, file_category, file_size);
+    ).runGetId(req.user.id, title.trim(), content.trim(), Number(pinned) === 1 ? 1 : 0, aud, audiencePositions, file_name, stored_name, file_type, file_category, file_size);
 
     // Store specific audience entries
     if (aud !== 'all' && playerIds.length) {

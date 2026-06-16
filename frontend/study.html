@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Study Plays — PlayIQ</title>
+  <title>Study Plays — PlayRecall</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap">
@@ -12,12 +12,12 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { corePlugins: { preflight: false } }</script>
 </head>
-<body class="bg-gray-50 antialiased">
+<body class="bg-gray-100 antialiased">
 <nav id="nav"></nav>
 
 <div class="page-container">
   <div class="page-header">
-    <h1>📚 Study Plays</h1>
+    <h1><i class="fa-solid fa-book-open" style="color:var(--green);margin-right:8px;"></i>Study Plays</h1>
     <p>Learn offensive and defensive schemes before quiz time.</p>
   </div>
 
@@ -49,13 +49,13 @@
       <img id="modal-img" class="play-detail-img" alt="Play diagram" style="max-height:200px;object-fit:contain;">
       <div id="modal-description" style="font-size:15px;line-height:1.7;color:var(--text-secondary);white-space:pre-line;"></div>
       <div style="margin-top:24px;">
-        <a href="/quiz.html" class="btn btn-primary">🎯 Quiz on This Play</a>
+        <a href="/quiz.html" class="btn btn-primary"><i class="fa-solid fa-circle-question" style="margin-right:6px;"></i>Quiz on This Play</a>
       </div>
     </div>
   </div>
 </div>
 
-<script src="/js/api.js"></script>
+<script src="/js/api.js?v=4"></script>
 <script>
   // Redirect to dashboard — Study page has been replaced by Playbooks
   const _u = getUser();
@@ -88,14 +88,14 @@
     document.getElementById('play-count').textContent = `${plays.length} play${plays.length !== 1 ? 's' : ''}`;
 
     if (plays.length === 0) {
-      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📋</div><p>No plays found.</p></div>';
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><i class="fa-solid fa-clipboard-list"></i><p>No plays found.</p></div>';
       return;
     }
 
     grid.innerHTML = plays.map(play => `
       <div class="play-card" onclick="openModal(${play.id})">
         <div class="play-card-img">
-          <img src="${play.image_url}" alt="${play.title}" onerror="this.style.display='none';this.parentElement.innerHTML='<div style=\\'padding:40px;text-align:center;font-size:40px;color:var(--border)\\'>🏈</div>'">
+          <img src="${play.image_url}" alt="${play.title}" onerror="this.style.display='none';this.parentElement.innerHTML='<div style=\\'padding:40px;text-align:center;color:var(--border)\\'><i class=\\'fa-solid fa-football\\'></i></div>'">
         </div>
         <div class="play-card-body">
           <div style="display:flex;gap:8px;margin-bottom:10px;">

@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PlayIQ — Football Intelligence</title>
+  <title>PlayRecall — Football Intelligence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap">
   <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { corePlugins: { preflight: false } }</script>
 </head>
@@ -15,8 +16,8 @@
 <div class="login-page">
   <div class="login-card">
     <div class="login-logo">
-      <span class="icon">🏈</span>
-      <h1>PlayIQ</h1>
+      <i class="fa-solid fa-football login-logo-icon-fa" style="font-size:28px;color:var(--green);display:block;margin-bottom:8px;"></i>
+      <h1>PlayRecall</h1>
       <p>Football Intelligence Platform</p>
     </div>
 
@@ -36,45 +37,50 @@
       </button>
     </form>
 
+    <div style="text-align:center;margin-top:16px;font-size:14px;color:var(--text-muted);">
+      New user? <a href="/welcome.html" style="color:var(--accent-blue,#2563eb);font-weight:600;text-decoration:none;">Create an account</a>
+    </div>
+
     <div class="demo-accounts">
       <h4>Demo Accounts — click to fill</h4>
       <div class="demo-item" onclick="fill('coach_smith','coach123')">
-        <span>👨‍💼 Coach Smith</span><span class="demo-creds">coach_smith / coach123</span>
+        <span><i class="fa-solid fa-whistle" style="margin-right:5px;color:var(--green-dark);"></i>Coach Smith</span><span class="demo-creds">coach_smith / coach123</span>
       </div>
       <div class="demo-item" onclick="fill('coach_johnson','coach123')">
-        <span>👨‍💼 Coach Johnson</span><span class="demo-creds">coach_johnson / coach123</span>
+        <span><i class="fa-solid fa-whistle" style="margin-right:5px;color:var(--green-dark);"></i>Coach Johnson</span><span class="demo-creds">coach_johnson / coach123</span>
       </div>
       <div class="demo-item" onclick="fill('qb_mahomes','player123')">
-        <span>🏈 QB Mahomes</span><span class="demo-creds">qb_mahomes / player123</span>
+        <span><i class="fa-solid fa-football" style="margin-right:5px;color:var(--text-muted);"></i>QB Mahomes</span><span class="demo-creds">qb_mahomes / player123</span>
       </div>
       <div class="demo-item" onclick="fill('wr_hill','player123')">
-        <span>⚡ WR Hill</span><span class="demo-creds">wr_hill / player123</span>
+        <span><i class="fa-solid fa-bolt" style="margin-right:5px;color:var(--text-muted);"></i>WR Hill</span><span class="demo-creds">wr_hill / player123</span>
       </div>
       <div class="demo-item" onclick="fill('te_kelce','player123')">
-        <span>🎯 TE Kelce</span><span class="demo-creds">te_kelce / player123</span>
+        <span><i class="fa-solid fa-bullseye" style="margin-right:5px;color:var(--text-muted);"></i>TE Kelce</span><span class="demo-creds">te_kelce / player123</span>
       </div>
     </div>
   </div>
 </div>
 
-<script src="/js/api.js"></script>
+<script src="/js/api.js?v=4"></script>
 <script>
-  // Redirect if already logged in
-  const existing = getUser();
-  if (getToken() && existing) {
-    window.location.href = existing.role === 'coach' ? '/coach-dashboard.html' : '/player-dashboard.html';
-  }
-
   function fill(u, p) {
     document.getElementById('username').value = u;
     document.getElementById('password').value = p;
+  }
+
+  // Redirect if already signed in (local JWT check — no Firebase dependency)
+  const _existingUser = getUser();
+  const _existingToken = localStorage.getItem('playiq_token');
+  if (_existingUser && _existingToken) {
+    window.location.href = _existingUser.role === 'coach' ? '/coach-dashboard.html' : '/player-dashboard.html';
   }
 
   document.getElementById('login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('login-btn');
     const alertArea = document.getElementById('alert-area');
-    btn.disabled = true; btn.textContent = 'Signing in...';
+    btnState(btn, 'loading', 'Signing in...');
     try {
       const data = await Auth.login(
         document.getElementById('username').value.trim(),
@@ -82,8 +88,8 @@
       );
       window.location.href = data.user.role === 'coach' ? '/coach-dashboard.html' : '/player-dashboard.html';
     } catch (err) {
-      showAlert(alertArea, err.message || 'Invalid credentials', 'error');
-      btn.disabled = false; btn.textContent = 'Sign In';
+      showAlert(alertArea, err.message || 'Invalid username or password', 'error');
+      btnState(btn, 'reset');
     }
   });
 </script>

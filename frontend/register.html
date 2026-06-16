@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PlayIQ — Create Account</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); padding: 24px; }
+    .reg-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 36px 32px; width: 100%; max-width: 420px; }
+    .reg-back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted); text-decoration: none; margin-bottom: 24px; }
+    .reg-back:hover { color: var(--text); }
+    .reg-title { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+    .reg-sub { font-size: 14px; color: var(--text-muted); margin-bottom: 28px; line-height: 1.5; }
+    .code-preview { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--text-muted); margin-top: 6px; display: none; }
+    .code-preview.valid { border-color: #16a34a; color: #16a34a; }
+    .code-preview.invalid { border-color: #dc2626; color: #dc2626; }
+    .reg-login { margin-top: 20px; text-align: center; font-size: 13px; color: var(--text-muted); }
+    .reg-login a { color: var(--accent-blue, #2563eb); font-weight: 600; text-decoration: none; }
+  </style>
+  <script src="/js/api.js"></script>
+</head>
+<body>
+  <div class="reg-box">
+    <a class="reg-back" href="/welcome.html"><i class="fa-solid fa-arrow-left"></i> Back</a>
+    <div id="reg-title" class="reg-title"></div>
+    <div id="reg-sub" class="reg-sub"></div>
+
+    <div id="reg-alert" style="display:none;" class="alert"></div>
+
+    <form id="reg-form" onsubmit="submitReg(event)">
+      <!-- Coach code field (player only) -->
+      <div id="code-field" style="display:none;" class="form-group">
+        <label class="form-label">Coach Team Code</label>
+        <input type="text" id="coach-code" class="form-input" placeholder="e.g. AB12CD" maxlength="6"
+          style="text-transform:uppercase;letter-spacing:3px;font-weight:700;font-size:20px;text-align:center;"
+          oninput="validateCodeLive(this.value)">
+        <div id="code-preview" class="code-preview"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" id="reg-username" class="form-input" placeholder="Choose a username" autocomplete="username">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="reg-password" class="form-input" placeholder="At least 6 characters" autocomplete="new-password">
+      </div>
+
+      <!-- Player extras -->
+      <div id="player-extras" style="display:none;">
+        <div class="form-group">
+          <label class="form-label">Position <span style="color:var(--text-muted);font-size:12px;">(optional)</span></label>
+          <select id="reg-position" class="form-input">
+            <option value="">Select position</option>
+            <option>QB</option><option>RB</option><option>WR</option><option>TE</option>
+            <option>OL</option><option>DL</option><option>LB</option><option>DB</option><option>K</option><option>P</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Jersey Number <span style="color:var(--text-muted);font-size:12px;">(optional)</span></label>
+          <input type="text" id="reg-jersey" class="form-input" placeholder="#" maxlength="3">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;justify-content:center;" id="reg-btn">Create Account</button>
+    </form>
+
+    <div class="reg-login">Already have an account? <a href="/index.html">Sign in</a></div>
+  </div>
+
+  <script>
+    const role = new URLSearchParams(window.location.search).get('role') || 'player';
+    const isCoach = role === 'coach';
+
+    // Redirect if already logged in
+    const u = getUser();
+    const t = localStorage.getItem('playiq_token');
+    if (u && t) window.location.href = u.role === 'coach' ? '/coach-dashboard.html' : '/player-dashboard.html';
+
+    document.getElementById('reg-title').textContent = isCoach ? 'Create Coach Account' : 'Join Your Team';
+    document.getElementById('reg-sub').textContent = isCoach
+      ? 'Set up your account to manage your roster and build your playbook.'
+      : 'Enter the team code your coach gave you, then create your account.';
+    if (!isCoach) {
+      document.getElementById('code-field').style.display = 'block';
+      document.getElementById('player-extras').style.display = 'block';
+    }
+
+    let codeValid = isCoach;
+    let codeTimer = null;
+
+    async function validateCodeLive(val) {
+      const preview = document.getElementById('code-preview');
+      const clean = val.trim().toUpperCase();
+      preview.style.display = 'block';
+      if (clean.length < 6) {
+        preview.className = 'code-preview';
+        preview.textContent = 'Enter 6-character code';
+        codeValid = false;
+        return;
+      }
+      preview.className = 'code-preview';
+      preview.textContent = 'Checking...';
+      clearTimeout(codeTimer);
+      codeTimer = setTimeout(async () => {
+        try {
+          const d = await Auth.validateCode(clean);
+          preview.className = 'code-preview valid';
+          preview.textContent = `✓ Coach: ${d.coach_name}`;
+          codeValid = true;
+        } catch {
+          preview.className = 'code-preview invalid';
+          preview.textContent = '✗ Invalid code — ask your coach';
+          codeValid = false;
+        }
+      }, 400);
+    }
+
+    async function submitReg(e) {
+      e.preventDefault();
+      const alertEl = document.getElementById('reg-alert');
+      alertEl.style.display = 'none';
+
+      if (!isCoach && !codeValid) {
+        alertEl.className = 'alert alert-error';
+        alertEl.textContent = 'Please enter a valid coach team code.';
+        alertEl.style.display = 'block';
+        return;
+      }
+
+      const username = document.getElementById('reg-username').value.trim();
+      const password = document.getElementById('reg-password').value;
+      if (!username) { showFieldError('Username is required.'); return; }
+      if (password.length < 6) { showFieldError('Password must be at least 6 characters.'); return; }
+
+      const btn = document.getElementById('reg-btn');
+      btn.disabled = true;
+      btn.textContent = 'Creating account...';
+
+      try {
+        const opts = {};
+        if (!isCoach) {
+          opts.coach_code = document.getElementById('coach-code').value.trim().toUpperCase();
+          opts.position = document.getElementById('reg-position').value;
+          opts.jersey_number = document.getElementById('reg-jersey').value.trim();
+        }
+        const user = await Auth.register(username, password, role, opts);
+        window.location.href = user.role === 'coach' ? '/coach-dashboard.html' : '/player-dashboard.html';
+      } catch(err) {
+        alertEl.className = 'alert alert-error';
+        alertEl.textContent = err.message || 'Registration failed. Try again.';
+        alertEl.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Create Account';
+      }
+    }
+
+    function showFieldError(msg) {
+      const alertEl = document.getElementById('reg-alert');
+      alertEl.className = 'alert alert-error';
+      alertEl.textContent = msg;
+      alertEl.style.display = 'block';
+    }
+  </script>
+</body>
+</html>

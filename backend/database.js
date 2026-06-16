@@ -269,6 +269,69 @@ async function initializeDatabase() {
     )`,
   ]) { try { rawDb.run(sql); } catch(e) { /* already exists */ } }
 
+  // v8 migrations: engagement tracking
+  for (const sql of [
+    `CREATE TABLE IF NOT EXISTS config (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`,
+    `CREATE TABLE IF NOT EXISTS engagement (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      date TEXT NOT NULL,
+      section TEXT NOT NULL,
+      seconds INTEGER NOT NULL DEFAULT 0,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(user_id, date, section),
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    )`,
+  ]) { try { rawDb.run(sql); } catch(e) { /* already exists */ } }
+
+  // v9 migrations: flashcard system
+  for (const sql of [
+    `CREATE TABLE IF NOT EXISTS flashcard_sets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      coach_id INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      source_type TEXT NOT NULL DEFAULT 'custom',
+      card_count INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (coach_id) REFERENCES users(id)
+    )`,
+    `CREATE TABLE IF NOT EXISTS flashcards (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      set_id INTEGER NOT NULL,
+      front_image_url TEXT,
+      front_label TEXT,
+      back_text TEXT NOT NULL,
+      order_index INTEGER DEFAULT 0,
+      FOREIGN KEY (set_id) REFERENCES flashcard_sets(id)
+    )`,
+  ]) { try { rawDb.run(sql); } catch(e) { /* already exists */ } }
+
+  // v10: add back_image_url to flashcards (idempotent)
+  try { rawDb.run(`ALTER TABLE flashcards ADD COLUMN back_image_url TEXT`); } catch(e) { /* already exists */ }
+
+  // v11 — team codes + coach-player linking
+  try { rawDb.run(`ALTER TABLE users ADD COLUMN team_code TEXT`); } catch(e) { /* already exists */ }
+  try { rawDb.run(`ALTER TABLE users ADD COLUMN coach_id INTEGER REFERENCES users(id)`); } catch(e) { /* already exists */ }
+  // Generate team_code for all existing coaches that don't have one
+  const _coaches = db.prepare("SELECT id FROM users WHERE role='coach' AND (team_code IS NULL OR team_code='')").all();
+  for (const c of _coaches) {
+    let _code, _exists;
+    do {
+      _code = Math.random().toString(36).substring(2,8).toUpperCase();
+      _exists = db.prepare("SELECT id FROM users WHERE team_code=?").get(_code);
+    } while(_exists);
+    db.prepare("UPDATE users SET team_code=? WHERE id=?").run(_code, c.id);
+  }
+  // Link existing players to first coach (so seed data still works)
+  const _firstCoach = db.prepare("SELECT id FROM users WHERE role='coach' ORDER BY id LIMIT 1").get();
+  if (_firstCoach) {
+    db.prepare("UPDATE users SET coach_id=? WHERE role='player' AND coach_id IS NULL").run(_firstCoach.id);
+  }
+
   saveDb();
   seedData();
 }

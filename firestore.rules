@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // All reads/writes go through the backend (Firebase Admin SDK bypasses rules).
+    // These rules protect direct client SDK access — we deny it entirely since
+    // the frontend uses the backend API (not the Firestore client SDK directly).
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

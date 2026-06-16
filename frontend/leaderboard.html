@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Leaderboard — PlayIQ</title>
+  <title>Leaderboard — PlayRecall</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap">
@@ -11,134 +11,730 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { corePlugins: { preflight: false } }</script>
+  <!-- Firebase Auth (compat SDK) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="/js/firebase-config.js"></script>
+
+  <style>
+    /* ── Leaderboard page layout ── */
+    .lb-wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 32px 24px 60px;
+    }
+
+    /* ── Header row ── */
+    .lb-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .lb-header h1 {
+      font-family: var(--font-head);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .lb-header h1 i { color: var(--gold); font-size: 22px; }
+    .lb-header p { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+
+    /* ── Tabs row ── */
+    .lb-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    /* ── Podium ── */
+    .lb-podium {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .podium-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px 16px 20px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      position: relative;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .podium-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .podium-card.rank-1 {
+      border-color: rgba(217,119,6,0.35);
+      background: linear-gradient(160deg, #fffbeb 0%, #ffffff 60%);
+    }
+    .podium-card.rank-2 {
+      border-color: rgba(156,163,175,0.4);
+      background: linear-gradient(160deg, #f9fafb 0%, #ffffff 60%);
+    }
+    .podium-card.rank-3 {
+      border-color: rgba(180,120,60,0.3);
+      background: linear-gradient(160deg, #fef9f3 0%, #ffffff 60%);
+    }
+    .podium-icon { font-size: 34px; margin-bottom: 12px; display: block; }
+    .podium-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-head);
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 auto 10px;
+    }
+    .podium-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .podium-score {
+      font-family: var(--font-head);
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+    .podium-label { font-size: 11px; color: var(--text-muted); }
+    .podium-quizzes { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+    /* ── Player cards list ── */
+    .lb-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .lb-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .lb-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .lb-card.is-me { border-color: var(--blue); background: var(--blue-light); }
+
+    /* Rank col */
+    .lb-rank {
+      width: 40px;
+      flex-shrink: 0;
+      text-align: center;
+    }
+    .lb-rank-num {
+      font-family: var(--font-head);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .lb-rank-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-head);
+      font-size: 14px;
+      font-weight: 800;
+      margin: 0 auto;
+    }
+    .lb-rank-badge.gold   { background: #fbbf24; color: #fff; }
+    .lb-rank-badge.silver { background: #9ca3af; color: #fff; }
+    .lb-rank-badge.bronze { background: #cd7f32; color: #fff; }
+
+    /* Avatar + name col */
+    .lb-player {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+    .lb-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-head);
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .lb-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lb-sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+    .lb-you {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--blue);
+      background: var(--blue-light);
+      border: 1px solid rgba(37,99,235,0.2);
+      border-radius: 20px;
+      padding: 1px 7px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    /* Stats col */
+    .lb-stats {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-shrink: 0;
+    }
+    .lb-stat { text-align: right; }
+    .lb-stat-value {
+      font-family: var(--font-head);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--green);
+      line-height: 1;
+    }
+    .lb-stat-label { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+    .lb-stat-secondary .lb-stat-value { font-size: 14px; color: var(--text-2); }
+
+    /* Score bar */
+    .lb-bar-wrap { width: 80px; flex-shrink: 0; }
+    .lb-bar-bg {
+      height: 6px;
+      background: var(--surface-2);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .lb-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green), #22c55e);
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+
+    /* Skeleton */
+    .lb-skel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .skel { background: #e5e7eb; border-radius: 6px; animation: shimmer 1.3s infinite; }
+    @keyframes shimmer {
+      0%,100% { opacity: 1; } 50% { opacity: 0.5; }
+    }
+
+    /* Last active col */
+    .lb-date { font-size: 12px; color: var(--text-muted); flex-shrink: 0; min-width: 70px; text-align: right; }
+
+    /* ── Level badge ── */
+    .lb-level-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      color: #fff;
+      margin-left: 7px;
+      vertical-align: middle;
+      letter-spacing: 0.3px;
+    }
+
+    /* ── XP bar (below score bar) ── */
+    .lb-xp-wrap { width: 80px; flex-shrink: 0; }
+    .lb-xp-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+    .lb-xp-label { font-size: 10px; color: var(--text-muted); }
+    .lb-xp-val   { font-size: 10px; font-weight: 600; color: var(--green); }
+    .lb-xp-bg {
+      height: 4px;
+      background: var(--surface-2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .lb-xp-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.6s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* Podium XP */
+    .podium-xp-bar-bg {
+      height: 5px;
+      background: rgba(0,0,0,0.08);
+      border-radius: 3px;
+      overflow: hidden;
+      margin: 6px 12px 0;
+    }
+    .podium-xp-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.7s cubic-bezier(.4,0,.2,1);
+    }
+    .podium-level-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 20px;
+      color: #fff;
+      margin-top: 6px;
+      letter-spacing: 0.3px;
+    }
+
+    /* ── Badges ── */
+    .lb-badges {
+      display: flex;
+      gap: 5px;
+      margin-top: 5px;
+      flex-wrap: wrap;
+    }
+
+    .lb-badge {
+      position: relative;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      cursor: default;
+      flex-shrink: 0;
+      animation: badgePop 0.4s cubic-bezier(.34,1.56,.64,1) both;
+      box-shadow: 0 0 0 2px #fff;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .lb-badge:hover {
+      transform: scale(1.2);
+      z-index: 10;
+    }
+    .lb-badge.glow-gold   { box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(251,191,36,0.6); }
+    .lb-badge.glow-green  { box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(22,163,74,0.6); }
+    .lb-badge.glow-purple { box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(124,58,237,0.6); }
+    .lb-badge.glow-blue   { box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(37,99,235,0.5); }
+    .lb-badge.glow-red    { box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(220,38,38,0.5); }
+
+    @keyframes badgePop {
+      0%   { transform: scale(0); opacity: 0; }
+      65%  { transform: scale(1.25); opacity: 1; }
+      80%  { transform: scale(0.9); }
+      100% { transform: scale(1); }
+    }
+
+    /* CSS-only tooltip */
+    .lb-badge::after {
+      content: attr(data-tip);
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      background: #111827;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 5px 9px;
+      border-radius: 7px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 50;
+      font-family: var(--font-body);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .lb-badge::before {
+      content: '';
+      position: absolute;
+      bottom: calc(100% + 3px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      border: 5px solid transparent;
+      border-top-color: #111827;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 50;
+    }
+    .lb-badge:hover::after,
+    .lb-badge:hover::before {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Podium badges row */
+    .podium-badges {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    /* ── Rank movement indicator ── */
+    .lb-move {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: 7px;
+      vertical-align: middle;
+      opacity: 0;
+      transform: translateY(4px);
+      animation: moveIn 0.35s ease forwards;
+    }
+    .lb-move.up   { color: #16a34a; }
+    .lb-move.down { color: #dc2626; }
+    .lb-move.same { color: #9ca3af; }
+    .lb-move i { font-size: 9px; }
+
+    @keyframes moveIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* stagger each card's animation */
+    .lb-card { animation: cardIn 0.25s ease both; }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .lb-podium { grid-template-columns: 1fr 1fr; }
+      .lb-bar-wrap, .lb-date, .lb-stat-secondary { display: none; }
+      .lb-xp-wrap { width: 60px; }
+      .lb-stats { gap: 12px; }
+    }
+    @media (max-width: 420px) {
+      .lb-podium { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
-<body class="bg-gray-50 antialiased">
+<body>
 <nav id="nav"></nav>
 
-<div class="page-container">
-  <div class="page-header">
-    <h1>🏆 Leaderboard</h1>
-    <p>Player rankings sorted by average quiz score.</p>
-  </div>
+<div class="lb-wrap">
 
-  <div style="display:flex;gap:16px;align-items:center;margin-bottom:24px;flex-wrap:wrap;">
-    <div class="tabs" id="category-tabs">
-      <button class="tab active" data-cat="all">All</button>
-      <button class="tab" data-cat="general">General</button>
-      <button class="tab" data-cat="offense">Offense</button>
-      <button class="tab" data-cat="defense">Defense</button>
+  <!-- Header -->
+  <div class="lb-header">
+    <div>
+      <h1><i class="fa-solid fa-trophy"></i>Leaderboard</h1>
+      <p>Player rankings sorted by average quiz score.</p>
     </div>
-    <div style="margin-left:auto;">
-      <button class="btn btn-secondary btn-sm" onclick="loadLeaderboard()">↻ Refresh</button>
-    </div>
+    <button class="btn btn-secondary btn-sm" onclick="loadLeaderboard()" style="margin-top:4px;">
+      <i class="fa-solid fa-rotate-right"></i> Refresh
+    </button>
   </div>
 
-  <!-- Top 3 podium -->
-  <div id="podium" style="display:flex;gap:16px;justify-content:center;margin-bottom:32px;flex-wrap:wrap;"></div>
+  <!-- Podium -->
+  <div id="podium" class="lb-podium" style="display:none;"></div>
 
-  <div class="table-wrap">
-    <table id="leaderboard-table">
-      <thead>
-        <tr>
-          <th>Rank</th>
-          <th>Player</th>
-          <th>Quizzes</th>
-          <th>Avg Score</th>
-          <th>Best Score</th>
-          <th>Performance</th>
-          <th>Last Active</th>
-        </tr>
-      </thead>
-      <tbody id="leaderboard-body">
-        <tr><td colspan="7"><div class="loading"><div class="spinner"></div> Loading...</div></td></tr>
-      </tbody>
-    </table>
+  <!-- Player list -->
+  <div id="lb-list" class="lb-list">
+    <!-- skeleton -->
+    ${[1,2,3,4,5].map(() => `
+    <div class="lb-skel">
+      <div class="skel" style="width:34px;height:34px;border-radius:50%;flex-shrink:0;"></div>
+      <div class="skel" style="width:38px;height:38px;border-radius:50%;flex-shrink:0;"></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+        <div class="skel" style="width:45%;height:14px;"></div>
+        <div class="skel" style="width:28%;height:11px;"></div>
+      </div>
+      <div class="skel" style="width:52px;height:22px;border-radius:6px;"></div>
+    </div>`).join('')}
   </div>
+
 </div>
 
-<script src="/js/api.js"></script>
+<script src="/js/api.js?v=4"></script>
 <script>
   if (!requireAuth()) throw new Error('Not authenticated');
-  setupNav();
+  setupNav('leaderboard.html');
   const currentUser = getUser();
 
-  document.getElementById('category-tabs').addEventListener('click', (e) => {
-    if (!e.target.classList.contains('tab')) return;
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    e.target.classList.add('active');
-    loadLeaderboard(e.target.dataset.cat);
-  });
+  // ── Rank movement tracking (localStorage) ──
+  const LB_RANKS_KEY = 'playiq_lb_prev_ranks';
+
+  function loadPrevRanks() {
+    try { return JSON.parse(localStorage.getItem(LB_RANKS_KEY) || '{}'); } catch { return {}; }
+  }
+
+  function savePrevRanks(data) {
+    const map = {};
+    data.forEach(p => { map[p.username] = p.rank; });
+    localStorage.setItem(LB_RANKS_KEY, JSON.stringify(map));
+  }
+
+  function movementHtml(username, currentRank, prevRanks) {
+    if (!(username in prevRanks)) {
+      // First time seeing this player — new entry, no comparison
+      return '';
+    }
+    const prev = prevRanks[username];
+    const delta = prev - currentRank; // positive = moved up (smaller rank # is better)
+    if (delta > 0) {
+      return `<span class="lb-move up"><i class="fa-solid fa-caret-up"></i>+${delta}</span>`;
+    } else if (delta < 0) {
+      return `<span class="lb-move down"><i class="fa-solid fa-caret-down"></i>${delta}</span>`;
+    } else {
+      return `<span class="lb-move same">—</span>`;
+    }
+  }
+
+  // ── Badge definitions ──────────────────────────────────────────
+  const BADGE_DEFS = [
+    {
+      id: 'top1',
+      icon: 'fa-crown',
+      label: 'Top Player',
+      desc: 'Ranked #1 on the leaderboard',
+      bg: '#f59e0b',
+      glow: 'glow-gold',
+      check: (p) => p.rank === 1,
+    },
+    {
+      id: 'perfect',
+      icon: 'fa-bullseye',
+      label: 'Perfect Score',
+      desc: 'Scored 100% on a quiz',
+      bg: '#ef4444',
+      glow: 'glow-red',
+      check: (p) => Math.round(p.best_score) >= 100,
+    },
+    {
+      id: 'sharpshooter',
+      icon: 'fa-star',
+      label: 'Sharp Shooter',
+      desc: 'Maintains 90%+ average score',
+      bg: '#7c3aed',
+      glow: 'glow-purple',
+      check: (p) => p.avg_score >= 90,
+    },
+    {
+      id: 'climber',
+      icon: 'fa-arrow-trend-up',
+      label: 'Rank Climber',
+      desc: 'Climbed 3+ positions',
+      bg: '#16a34a',
+      glow: 'glow-green',
+      check: (p, prevRanks) => (prevRanks[p.username] && (prevRanks[p.username] - p.rank) >= 3),
+    },
+    {
+      id: 'dedicated',
+      icon: 'fa-bolt',
+      label: 'Dedicated',
+      desc: 'Completed 5+ quizzes',
+      bg: '#ea580c',
+      glow: 'glow-red',
+      check: (p) => p.total_quizzes >= 5,
+    },
+    {
+      id: 'scholar',
+      icon: 'fa-graduation-cap',
+      label: 'Scholar',
+      desc: 'Completed 10+ quizzes',
+      bg: '#2563eb',
+      glow: 'glow-blue',
+      check: (p) => p.total_quizzes >= 10,
+    },
+  ];
+
+  function getBadges(player, prevRanks) {
+    return BADGE_DEFS.filter(b => b.check(player, prevRanks));
+  }
+
+  function badgesHtml(badges, limit = 4, delay = 0) {
+    return badges.slice(0, limit).map((b, i) => `
+      <div class="lb-badge ${b.glow}"
+           style="background:${b.bg};animation-delay:${delay + i * 80}ms;"
+           data-tip="${b.label}: ${b.desc}">
+        <i class="fa-solid ${b.icon}" style="font-size:11px;color:#fff;"></i>
+      </div>
+    `).join('');
+  }
+
+  // Avatar background colors
+  const AVATAR_COLORS = ['#16a34a','#2563eb','#d97706','#7c3aed','#dc2626','#0891b2','#059669','#9333ea'];
+  function avatarColor(name) {
+    let h = 0; for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return AVATAR_COLORS[h % AVATAR_COLORS.length];
+  }
 
   async function loadLeaderboard(category = 'all') {
-    const body = document.getElementById('leaderboard-body');
-    body.innerHTML = '<tr><td colspan="7"><div class="loading"><div class="spinner"></div> Loading...</div></td></tr>';
+    const list = document.getElementById('lb-list');
+    const podiumEl = document.getElementById('podium');
+
+    // Skeleton
+    list.innerHTML = [1,2,3,4,5].map(() => `
+      <div class="lb-skel">
+        <div class="skel" style="width:34px;height:34px;border-radius:50%;flex-shrink:0;"></div>
+        <div class="skel" style="width:38px;height:38px;border-radius:50%;flex-shrink:0;"></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+          <div class="skel" style="width:45%;height:14px;"></div>
+          <div class="skel" style="width:28%;height:11px;"></div>
+        </div>
+        <div class="skel" style="width:52px;height:22px;border-radius:6px;"></div>
+      </div>`).join('');
+    podiumEl.style.display = 'none';
 
     try {
-      const data = await Leaderboard.get(category);
+      const prevRanks = loadPrevRanks();
+      const [data, streaks] = await Promise.all([
+        Leaderboard.get(category),
+        Config.getEngagementStreaks().catch(() => ({})),
+      ]);
 
-      // Podium (top 3)
+      // Save current ranks for next comparison
+      if (data.length > 0) savePrevRanks(data);
+
+      // Merge streak into player objects
+      data.forEach(p => { p.streak = streaks[p.id] || 0; });
+
       renderPodium(data.slice(0, 3));
 
       if (data.length === 0) {
-        body.innerHTML = '<tr><td colspan="7"><div class="empty-state">No data yet</div></td></tr>';
+        list.innerHTML = `<div class="empty-state"><i class="fa-solid fa-trophy"></i><p>No data yet — complete some quizzes to appear on the leaderboard.</p></div>`;
         return;
       }
 
-      body.innerHTML = data.map(player => {
-        const rankClass = player.rank === 1 ? 'rank-1' : player.rank === 2 ? 'rank-2' : player.rank === 3 ? 'rank-3' : '';
+      list.innerHTML = data.map((player, idx) => {
         const isMe = player.username === currentUser.username;
-        const badgeHtml = player.rank <= 3 ?
-          `<span class="rank-badge ${player.rank === 1 ? 'gold' : player.rank === 2 ? 'silver' : 'bronze'}">${player.rank}</span>` :
-          `<span style="font-weight:700;color:var(--text-muted);padding:0 8px;">${player.rank}</span>`;
+        const color = avatarColor(player.username);
 
-        return `<tr class="${rankClass}" style="${isMe ? 'background:rgba(76,201,240,0.05);' : ''}">
-          <td>${badgeHtml}</td>
-          <td>
-            <div style="display:flex;align-items:center;gap:10px;">
-              <div style="width:32px;height:32px;border-radius:50%;background:${isMe ? 'var(--accent-blue)' : 'var(--bg-secondary)'};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:1px solid var(--border);">
-                ${player.username[0].toUpperCase()}
+        let rankEl;
+        if (player.rank === 1) {
+          rankEl = `<div class="lb-rank-badge gold">1</div>`;
+        } else if (player.rank === 2) {
+          rankEl = `<div class="lb-rank-badge silver">2</div>`;
+        } else if (player.rank === 3) {
+          rankEl = `<div class="lb-rank-badge bronze">3</div>`;
+        } else {
+          rankEl = `<div class="lb-rank-num">${player.rank}</div>`;
+        }
+
+        const lastActive = player.last_quiz ? formatDate(player.last_quiz) : '—';
+        const moveEl = movementHtml(player.username, player.rank, prevRanks);
+
+        const xp    = calcXP(player.total_quizzes, player.avg_score);
+        const lvl   = calcLevel(xp);
+        const pct   = Math.round(xpProgress(xp) * 100);
+        const lname = levelName(lvl);
+        const lcolor = levelColor(lvl);
+
+        const badges = getBadges(player, prevRanks);
+        const badgeDelay = idx * 40 + 200; // stagger after cards appear
+
+        return `<div class="lb-card${isMe ? ' is-me' : ''}" style="animation-delay:${idx * 40}ms">
+          <div class="lb-rank">${rankEl}</div>
+          <div class="lb-player">
+            <div class="lb-avatar" style="background:${color}">${player.username[0].toUpperCase()}</div>
+            <div style="min-width:0;">
+              <div class="lb-name">
+                ${player.username}${isMe ? '<span class="lb-you">you</span>' : ''}
+                <span class="lb-level-badge" style="background:${lcolor};">Lv.${lvl} ${lname}</span>
+                ${moveEl}
               </div>
-              <div>
-                <div style="font-weight:600;">${player.username}${isMe ? ' <span style="font-size:11px;color:var(--accent-blue);">(you)</span>' : ''}</div>
-                <div style="font-size:11px;color:var(--text-muted);">${player.total_quizzes} quiz${player.total_quizzes !== 1 ? 'zes' : ''}</div>
-              </div>
+              <div class="lb-sub">${player.total_quizzes} quiz${player.total_quizzes !== 1 ? 'zes' : ''} · ${xp} XP${player.streak > 1 ? ` · <span style="color:#ea580c;font-weight:700;">🔥${player.streak}</span>` : ''}</div>
+              ${badges.length ? `<div class="lb-badges">${badgesHtml(badges, 4, badgeDelay)}</div>` : ''}
             </div>
-          </td>
-          <td style="font-size:14px;">${player.total_quizzes}</td>
-          <td style="font-size:16px;font-weight:700;">${formatScore(player.avg_score)}</td>
-          <td style="font-size:14px;">${Math.round(player.best_score)}%</td>
-          <td class="score-bar-cell">
-            <div class="score-bar-bg">
-              <div class="score-bar-fill" style="width:${player.avg_score}%"></div>
+          </div>
+          <div class="lb-xp-wrap">
+            <div class="lb-xp-row">
+              <span class="lb-xp-label">Lv.${lvl}</span>
+              <span class="lb-xp-val">${pct}%</span>
             </div>
-          </td>
-          <td style="font-size:13px;color:var(--text-muted);">${player.last_quiz ? formatDate(player.last_quiz) : '—'}</td>
-        </tr>`;
+            <div class="lb-xp-bg"><div class="lb-xp-fill" style="width:${pct}%;background:${lcolor};"></div></div>
+          </div>
+          <div class="lb-stats">
+            <div class="lb-stat lb-stat-secondary">
+              <div class="lb-stat-value">${Math.round(player.best_score)}%</div>
+              <div class="lb-stat-label">Best</div>
+            </div>
+            <div class="lb-stat">
+              <div class="lb-stat-value">${formatScore(player.avg_score)}</div>
+              <div class="lb-stat-label">Avg</div>
+            </div>
+          </div>
+          <div class="lb-date">${lastActive}</div>
+        </div>`;
       }).join('');
 
     } catch (err) {
-      body.innerHTML = `<tr><td colspan="7"><div class="alert alert-error">Error: ${err.message}</div></td></tr>`;
+      list.innerHTML = `<div class="alert alert-error"><i class="fa-solid fa-circle-exclamation"></i> ${err.message}</div>`;
     }
   }
 
   function renderPodium(top3) {
-    const podium = document.getElementById('podium');
-    if (!top3 || top3.length === 0) { podium.innerHTML = ''; return; }
+    const podiumEl = document.getElementById('podium');
+    if (!top3 || top3.length === 0) { podiumEl.style.display = 'none'; return; }
 
-    const medals = ['🥇', '🥈', '🥉'];
-    const colors = ['var(--accent-gold)', '#c0c0c0', '#cd7f32'];
-    const sizes = ['90px', '70px', '70px'];
-    const order = [1, 0, 2]; // Silver, Gold, Bronze visual order
+    const configs = [
+      { rankClass: 'rank-1', icon: 'fa-trophy',  iconColor: '#fbbf24', scoreColor: '#d97706', label: 'Gold'   },
+      { rankClass: 'rank-2', icon: 'fa-medal',   iconColor: '#9ca3af', scoreColor: '#6b7280', label: 'Silver' },
+      { rankClass: 'rank-3', icon: 'fa-award',   iconColor: '#cd7f32', scoreColor: '#92400e', label: 'Bronze' },
+    ];
+    // Visual order: silver(1), gold(0), bronze(2)
+    const order = top3.length >= 2 ? [1, 0, 2] : [0];
 
-    podium.innerHTML = order.filter(i => top3[i]).map(i => {
+    podiumEl.innerHTML = order.filter(i => top3[i]).map(i => {
       const p = top3[i];
-      return `<div style="text-align:center;padding:20px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);min-width:140px;${i === 0 ? 'border-color:rgba(255,215,0,0.3);' : ''}">
-        <div style="font-size:${sizes[i]};line-height:1;margin-bottom:8px;">${medals[i]}</div>
-        <div style="font-size:13px;font-weight:700;margin-bottom:4px;">${p.username}</div>
-        <div style="font-size:24px;font-weight:900;color:${colors[i]};">${Math.round(p.avg_score)}%</div>
-        <div style="font-size:11px;color:var(--text-muted);">avg score</div>
+      const c = configs[i];
+      const color = avatarColor(p.username);
+      const xp    = calcXP(p.total_quizzes, p.avg_score);
+      const lvl   = calcLevel(xp);
+      const pct   = Math.round(xpProgress(xp) * 100);
+      const lcolor = levelColor(lvl);
+      const prevRanks = loadPrevRanks();
+      const pbadges = getBadges(p, prevRanks);
+      return `<div class="podium-card ${c.rankClass}">
+        <i class="fa-solid ${c.icon} podium-icon" style="color:${c.iconColor};"></i>
+        <div class="podium-avatar" style="background:${color};">${p.username[0].toUpperCase()}</div>
+        <div class="podium-name">${p.username}</div>
+        <div class="podium-score" style="color:${c.scoreColor};">${Math.round(p.avg_score)}%</div>
+        <div class="podium-label">avg score</div>
+        <span class="podium-level-badge" style="background:${lcolor};">Lv.${lvl} ${levelName(lvl)}</span>
+        <div class="podium-xp-bar-bg"><div class="podium-xp-bar-fill" style="width:${pct}%;background:${lcolor};"></div></div>
+        <div class="podium-quizzes">${xp} XP · ${p.total_quizzes} quiz${p.total_quizzes !== 1 ? 'zes' : ''}${p.streak > 1 ? ` · <span style="color:#ea580c;font-weight:700;">🔥${p.streak}</span>` : ''}</div>
+        ${pbadges.length ? `<div class="podium-badges">${badgesHtml(pbadges, 3, 300)}</div>` : ''}
       </div>`;
     }).join('');
+
+    podiumEl.style.display = 'grid';
   }
 
   loadLeaderboard();

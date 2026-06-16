@@ -56,12 +56,19 @@ function formatBytes(bytes) {
 
 // ── Routes ────────────────────────────────────────────────────────
 
-// GET /api/playbook — list all entries
+// GET /api/playbook — list all entries (scoped to player's coach)
 router.get('/', authenticateToken, (req, res) => {
   const db = getDb();
+  let coachFilter = '';
+  if (req.user.role === 'player') {
+    const player = db.prepare('SELECT coach_id FROM users WHERE id=?').get(req.user.id);
+    if (!player?.coach_id) return res.json([]);
+    coachFilter = `AND p.coach_id = ${player.coach_id}`;
+  }
   const entries = db.prepare(`
     SELECT p.*, u.username as coach_name
     FROM playbook p JOIN users u ON p.coach_id = u.id
+    WHERE 1=1 ${coachFilter}
     ORDER BY p.pinned DESC, p.created_at DESC
   `).all();
   res.json(entries);

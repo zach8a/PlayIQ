@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PlayIQ — Welcome</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); padding: 24px; }
+    .welcome-logo { font-size: 38px; font-weight: 900; color: var(--accent-blue, #2563eb); margin-bottom: 6px; letter-spacing: -1px; }
+    .welcome-logo-icon { font-size: 36px; margin-bottom: 8px; display: block; text-align: center; }
+    .welcome-sub { font-size: 15px; color: var(--text-muted); margin-bottom: 48px; text-align: center; }
+    .welcome-cards { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 520px; }
+    .welcome-card {
+      flex: 1; min-width: 200px; max-width: 240px;
+      border: 2px solid var(--border); border-radius: 16px;
+      padding: 32px 24px; text-align: center; cursor: pointer;
+      background: var(--card); transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+      text-decoration: none; color: var(--text);
+    }
+    .welcome-card:hover { border-color: var(--accent-blue, #2563eb); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(37,99,235,0.12); }
+    .welcome-card .wc-icon { font-size: 40px; margin-bottom: 16px; }
+    .welcome-card .wc-title { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+    .welcome-card .wc-desc { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+    .welcome-login { margin-top: 32px; font-size: 14px; color: var(--text-muted); }
+    .welcome-login a { color: var(--accent-blue, #2563eb); font-weight: 600; text-decoration: none; }
+  </style>
+  <script src="/js/api.js"></script>
+</head>
+<body>
+  <span class="welcome-logo-icon">🏈</span>
+  <div class="welcome-logo">PlayIQ</div>
+  <div class="welcome-sub">Football Intelligence Platform</div>
+
+  <div class="welcome-cards">
+    <a class="welcome-card" href="/register.html?role=coach">
+      <div class="wc-icon">📋</div>
+      <div class="wc-title">I'm a Coach</div>
+      <div class="wc-desc">Create your team, build quizzes, and track player progress.</div>
+    </a>
+    <a class="welcome-card" href="/register.html?role=player">
+      <div class="wc-icon">🏈</div>
+      <div class="wc-title">I'm a Player</div>
+      <div class="wc-desc">Enter your coach's team code to join your roster.</div>
+    </a>
+  </div>
+
+  <div class="welcome-login">
+    Already have an account? <a href="/index.html">Sign in</a>
+  </div>
+
+  <script>
+    const u = getUser();
+    const t = localStorage.getItem('playiq_token');
+    if (u && t) {
+      window.location.href = u.role === 'coach' ? '/coach-dashboard.html' : '/player-dashboard.html';
+    }
+  </script>
+</body>
+</html>
